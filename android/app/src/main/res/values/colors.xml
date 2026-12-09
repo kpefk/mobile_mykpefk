@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Фон системного splash (Android 12+): середній тон градієнта бренду -->
+    <color name="splash_background">#1568D8</color>
+    <!-- Акцент push-сповіщень (primary #005EE3) -->
+    <color name="notification_color">#005EE3</color>
+</resources>

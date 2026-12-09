@@ -1,0 +1,4 @@
+{
+  "API_URL": "https://backend.kpefk.com.ua",
+  "APP_CHECK_DEBUG_TOKEN": "<debug-токен з Firebase → App Check → Manage debug tokens>"
+}

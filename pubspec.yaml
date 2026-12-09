@@ -1,0 +1,77 @@
+name: mobile_mykpefk
+description: "Мобільний застосунок MyKPEFK — розклад, оцінки, відвідуваність та електронний кабінет студентів і викладачів КПЕФК ЛНТУ."
+publish_to: 'none'
+
+# Назва версії + номер збірки (versionName/versionCode, CFBundleShortVersionString/CFBundleVersion).
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Стан і DI (без кодогенерації)
+  flutter_riverpod: ^3.5.0
+  # Навігація й deep links
+  go_router: ^18.2.0
+  # HTTP і сесійна cookie
+  dio: ^5.11.1
+  cookie_jar: ^4.0.9
+  dio_cookie_manager: ^3.5.0
+  flutter_secure_storage: ^11.2.0
+  # Firebase App Check — мобільна заміна reCAPTCHA на /auth/* (заголовок X-Firebase-AppCheck)
+  firebase_core: ^5.2.0
+  firebase_app_check: ^0.5.2
+  # Push: FCM (доставка) + показ сповіщень, коли застосунок відкритий
+  firebase_messaging: ^17.1.0
+  flutter_local_notifications: ^23.0.4
+  # Вхід через Google (ID-токен → POST /auth/oauth/google/mobile)
+  google_sign_in: ^7.2.0
+  # Іконки та графіка
+  lucide_icons_flutter: ^4.0.5
+  flutter_svg: ^2.5.1
+  # Версію закріплює flutter_localizations
+  intl: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  # Генерація іконок застосунку з assets/icon (конфіг — flutter_launcher_icons.yaml)
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/brand/
+    # Той самий білий герб, що в нативному splash Android 12+ (полотно 288 dp)
+    - assets/splash/android12-icon.png
+    - assets/fonts/OFL-IBMPlex.txt
+    - assets/fonts/OFL-FiraCode.txt
+
+  # Шрифти лежать у застосунку (працюють без мережі). Ліцензія — SIL OFL 1.1,
+  # реєструється в LicenseRegistry (lib/main.dart).
+  fonts:
+    - family: IBM Plex Sans
+      fonts:
+        - asset: assets/fonts/IBMPlexSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSans-Bold.ttf
+          weight: 700
+    - family: Fira Code
+      fonts:
+        - asset: assets/fonts/FiraCode-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/FiraCode-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/FiraCode-SemiBold.ttf
+          weight: 600

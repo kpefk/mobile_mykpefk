@@ -1,0 +1,20 @@
+# Іконка застосунку MyKPEFK.
+# Майстер-файли експортовано з Figma (MyKPEFK Mobile — Style Guide → сторінка App Icon).
+# Перегенерувати ресурси Android та iOS:  dart run flutter_launcher_icons
+flutter_launcher_icons:
+  # iOS — одна іконка 1024×1024 + варіанти для темного та тонованого режимів (iOS 18+)
+  ios: true
+  image_path_ios: "assets/icon/ios-light.png"
+  remove_alpha_ios: true
+  image_path_ios_dark_transparent: "assets/icon/ios-dark.png"
+  image_path_ios_tinted_grayscale: "assets/icon/ios-tinted.png"
+
+  # Android — звичайна іконка (до API 26) + адаптивна з окремими шарами (108dp, безпечна зона 66dp)
+  android: "ic_launcher"
+  image_path_android: "assets/icon/ios-light.png"
+  adaptive_icon_background: "assets/icon/ic_launcher_background.png"
+  adaptive_icon_foreground: "assets/icon/ic_launcher_foreground.png"
+  adaptive_icon_monochrome: "assets/icon/ic_launcher_monochrome.png"
+  # Шар переднього плану вже має відступи безпечної зони — додатковий inset не потрібен
+  adaptive_icon_foreground_inset: 0
+  min_sdk_android: 21

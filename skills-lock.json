@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "flutter-best-practices": {
+      "source": "Mauriciog87/flutter-agent-skill",
+      "sourceType": "github",
+      "skillPath": "flutter-best-practices/SKILL.md",
+      "computedHash": "1d978baa367917773f438ae22dd67fe784deb0498994916c16217853d29557e3"
+    }
+  }
+}
