@@ -23,6 +23,7 @@ class StudentRecord {
     this.hasAccount = false,
     this.groupName,
     this.courseName,
+    this.courseId,
     this.speciality,
     this.studyProgram,
     this.educationForm,
@@ -34,6 +35,7 @@ class StudentRecord {
     this.academicLeave,
     this.isDualForm = false,
     this.isShortTerm = false,
+    this.budgetTransfer,
   });
 
   factory StudentRecord.fromJson(Map<String, dynamic> json) => StudentRecord(
@@ -44,6 +46,7 @@ class StudentRecord {
     hasAccount: json['userId'] != null,
     groupName: json['groupName'] as String?,
     courseName: json['courseName'] as String?,
+    courseId: (json['courseId'] as num?)?.toInt(),
     speciality: json['fullSpecialityName'] as String?,
     studyProgram: json['studyProgramName'] as String?,
     educationForm: json['educationFormName'] as String?,
@@ -55,6 +58,7 @@ class StudentRecord {
     academicLeave: json['academicLeaveTypeName'] as String?,
     isDualForm: json['isDualForm'] == true,
     isShortTerm: json['isShortTerm'] == true,
+    budgetTransfer: json['budgetTransferCategoryName'] as String?,
   );
 
   static DateTime? _date(Object? v) =>
@@ -65,6 +69,9 @@ class StudentRecord {
   final bool hasAccount;
   final String? groupName;
   final String? courseName;
+
+  /// Ідентифікатор курсу ЄДЕБО (1…) — порядок курсів.
+  final int? courseId;
   final String? speciality;
   final String? studyProgram;
   final String? educationForm;
@@ -78,6 +85,10 @@ class StudentRecord {
   final String? academicLeave;
   final bool isDualForm;
   final bool isShortTerm;
+
+  /// Переведення на бюджет (`budgetTransferCategoryName`). Джерела
+  /// фінансування (бюджет/контракт) у `STUDENT_LIST_SELECT` немає.
+  final String? budgetTransfer;
 
   StudentStatus statusAt(DateTime now) {
     if (expelReason != null) return StudentStatus.expelled;

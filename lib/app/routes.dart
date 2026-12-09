@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/domain/app_user.dart';
+import 'navigation.dart';
 
 /// Шляхи маршрутів. Шляхи з push-сповіщень (`data.route`) — див. README,
 /// розділ «Сповіщення».
@@ -34,6 +35,20 @@ abstract final class Routes {
 
   static String user(String id) => '$users/$id';
 
+  /// Створення користувача (адміністратор): `/users/new[?role=TEACHER]`.
+  static const newUser = '/users/new';
+  static String newUserWithRole(UserRole role) =>
+      Uri(path: newUser, queryParameters: {'role': role.apiValue}).toString();
+
+  /// Акаунт для студента з довідника: `/users/new?role=STUDENT&student=<id>`.
+  static String newUserForStudent(String studentId) => Uri(
+    path: newUser,
+    queryParameters: {'role': UserRole.student.apiValue, 'student': studentId},
+  ).toString();
+
+  /// Редагування користувача: `/users/:id/edit`.
+  static String editUser(String id) => '$users/$id/edit';
+
   // Вкладки викладача.
   static const journal = '/journal';
   static const group = '/group';
@@ -53,49 +68,22 @@ abstract final class Routes {
     },
   ).toString();
 
-  /// Маршрути лише для студента / лише для викладача: інша роль іде на головну.
-  static const _studentOnly = {grades, attendance};
-  static const _teacherOnly = {journal, group};
-  static const _adminOnly = {users};
+  /// Меню «Ще» (вкладка всіх ролей).
+  static const more = '/more';
 
-  static bool _under(Set<String> roots, String path) =>
-      roots.any((p) => path == p || path.startsWith('$p/'));
-
-  static bool isStudentOnly(String path) =>
-      _studentOnly.contains(path) || _under(const {surveys, electives}, path);
-
-  static bool isAdminOnly(String path) => _under(_adminOnly, path);
-
-  static bool isTeacherOnly(String path) => _under(_teacherOnly, path);
-
-  /// Довідник студентів (`GET /students`): адміністратор і керівництво.
-  static bool isStudentDirectory(String path) =>
-      _under(const {adminStudents}, path);
-
-  /// Групи: адміністрація (адміністратор, керівництво, диспетчер).
-  static bool isOfficeOnly(String path) => _under(const {groups}, path);
-
-  /// Дисципліни з журналом (`/attendance/grid/options`, ATTENDANCE_ROLES):
-  /// викладач, керівництво, адміністратор.
-  static bool isJournalViewer(String path) => _under(const {disciplines}, path);
-
-  /// Чи доступний [path] ролі [role]; інакше `sessionRedirect` веде на
-  /// головну. Бекенд перевіряє права сам — це лише навігація.
-  static bool allows(String path, UserRole role) {
-    final management = role.isManagement;
-    final admin = role == UserRole.administrator;
-    if (isStudentOnly(path)) return role == UserRole.student;
-    if (isTeacherOnly(path)) return role == UserRole.teacher;
-    if (isAdminOnly(path)) return admin;
-    if (isStudentDirectory(path)) return admin || management;
-    if (isOfficeOnly(path)) {
-      return admin || management || role == UserRole.scheduleDispatcher;
-    }
-    if (isJournalViewer(path)) {
-      return admin || management || role == UserRole.teacher;
-    }
-    if (path == teacherLoad) return role == UserRole.teacher;
-    return true;
+  /// Чи доступний [path] ролі [role] з особистим доступом [access] — ті самі
+  /// правила, що й видимість у меню (`navigation.dart`, дзеркало сайдбару
+  /// вебу); невідомий особистий доступ не блокує. Інакше `sessionRedirect`
+  /// веде на головну. Бекенд перевіряє права сам — це лише навігація.
+  static bool allows(
+    String path,
+    UserRole role, [
+    PersonalAccess access = const PersonalAccess(),
+  ]) {
+    // Відвідуваність студента (push «Ризик за відвідуваністю»).
+    if (path == attendance) return role == UserRole.student;
+    final item = navItemForPath(path);
+    return item == null || canOpenNavItem(item, role, access);
   }
 
   // Поза вкладками (з кнопкою «назад»); `/attendance` і `/settings/security`

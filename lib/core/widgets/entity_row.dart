@@ -13,6 +13,7 @@ class EntityRow extends StatelessWidget {
     this.subtitle,
     this.icon,
     this.avatarName,
+    this.leading,
     this.value,
     this.warning = false,
     this.muted = false,
@@ -26,6 +27,9 @@ class EntityRow extends StatelessWidget {
   /// Іконка в плитці; якщо задано [avatarName] — аватар з ініціалами.
   final IconData? icon;
   final String? avatarName;
+
+  /// Власна плитка ліворуч (напр. мініатюра фото) замість [icon]/аватара.
+  final Widget? leading;
 
   /// Короткий текст праворуч (`92%`, `25`).
   final String? value;
@@ -41,19 +45,21 @@ class EntityRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final leading = avatarName != null
-        ? AppAvatar(initials: AppAvatar.initialsOf(avatarName!), size: 40)
-        : icon != null
-        ? Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: c.primaryLight,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-            child: Icon(icon, size: 20, color: c.primary),
-          )
-        : null;
+    final tile =
+        leading ??
+        (avatarName != null
+            ? AppAvatar(initials: AppAvatar.initialsOf(avatarName!), size: 40)
+            : icon != null
+            ? Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: c.primaryLight,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                ),
+                child: Icon(icon, size: 20, color: c.primary),
+              )
+            : null);
     return Semantics(
       button: onTap != null,
       label: [title, ?subtitle, ?value].join(', '),
@@ -71,7 +77,7 @@ class EntityRow extends StatelessWidget {
           child: Row(
             spacing: AppSpace.s3,
             children: [
-              ?leading,
+              ?tile,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

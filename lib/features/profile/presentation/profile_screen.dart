@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -19,8 +18,6 @@ import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/theme_segmented_control.dart';
 import '../../auth/application/session_controller.dart';
 import '../../auth/domain/app_user.dart';
-import '../../security/presentation/security_screen.dart'
-    show showGoogleAccountInfo;
 import '../application/profile_providers.dart';
 import '../domain/profile.dart';
 
@@ -119,19 +116,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     icon: LucideIcons.bell,
                     label: 'Сповіщення',
                     onTap: () => context.push(Routes.notificationSettings),
-                  ),
-                  NavListItem(
-                    iconWidget: SvgPicture.asset(
-                      'assets/brand/google-g.svg',
-                      width: 16,
-                      height: 16,
-                      colorFilter: ColorFilter.mode(
-                        c.foreground,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                    label: 'Google-акаунт',
-                    onTap: () => showGoogleAccountInfo(context),
                   ),
                 ],
               ),

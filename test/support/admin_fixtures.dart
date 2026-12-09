@@ -64,6 +64,33 @@ Map<String, dynamic> adminUserJson({
   'updatedAt': updatedAt,
 };
 
+/// `GET /admin/unlinked-students` (`select: id, personFIO, groupName, courseName`).
+const unlinkedStudentsJson = <Map<String, dynamic>>[
+  {
+    'id': '5a1b2c3d-0000-4000-8000-000000000001',
+    'personFIO': 'Бойко Дмитро Олегович',
+    'groupName': 'КН-11',
+    'courseName': '1 курс',
+  },
+  {
+    'id': '5a1b2c3d-0000-4000-8000-000000000002',
+    'personFIO': 'Гуменюк Софія Андріївна',
+    'groupName': null,
+    'courseName': null,
+  },
+];
+
+/// `GET /admin/unlinked-teachers`.
+const unlinkedTeachersJson = <Map<String, dynamic>>[
+  {
+    'id': '7e1b2c3d-0000-4000-8000-000000000001',
+    'lastName': 'Гнатюк',
+    'firstName': 'Ірина',
+    'middleName': null,
+    'positionName': 'Викладач',
+  },
+];
+
 List<Map<String, dynamic>> adminUsersJson() => [
   adminUserJson(
     id: 'u-melnyk',

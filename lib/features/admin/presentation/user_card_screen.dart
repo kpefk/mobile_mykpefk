@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -15,7 +16,6 @@ import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/application/session_controller.dart';
 import '../../profile/presentation/profile_screen.dart' show roleBadgeOf;
-import '../../settings/presentation/coming_soon_screen.dart';
 import '../application/admin_providers.dart';
 import '../domain/admin_models.dart';
 
@@ -161,9 +161,12 @@ class _UserCardScreenState extends ConsumerState<UserCardScreen> {
               textAlign: TextAlign.center,
               style: AppText.body.copyWith(color: c.mutedForeground),
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
+            // Wrap: довга роль («Завідувач відділення») не вміщується в рядок.
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               spacing: AppSpace.s2,
+              runSpacing: AppSpace.s1,
               children: [
                 RoleBadge(label: roleLabel, tone: roleTone),
                 Container(
@@ -238,9 +241,11 @@ class _UserCardScreenState extends ConsumerState<UserCardScreen> {
         child: Column(
           children: [
             NavListItem(
-              icon: LucideIcons.userCog,
-              label: 'Змінити роль',
-              onTap: () => showWebOnly(context, 'Змінити роль'),
+              icon: LucideIcons.userPen,
+              label: 'Редагувати',
+              onTap: _running == null
+                  ? () => context.push(Routes.editUser(u.id))
+                  : null,
             ),
             action(
               AdminAction.resetPassword,

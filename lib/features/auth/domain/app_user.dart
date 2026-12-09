@@ -21,6 +21,18 @@ enum UserRole {
   /// Керівництво (завідувач, заступник, директор).
   bool get isManagement =>
       this == headOfDepartment || this == deputyDirector || this == director;
+
+  /// Підпис ролі (як `USER_ROLE_LABELS` вебу).
+  String get label => switch (this) {
+    student => 'Студент',
+    teacher => 'Викладач',
+    scheduleDispatcher => 'Диспетчер розкладу',
+    headOfDepartment => 'Завідувач відділення',
+    deputyDirector => 'Заступник директора',
+    director => 'Директор',
+    administrator => 'Адміністратор',
+    unknown => 'Користувач',
+  };
 }
 
 /// Поточний користувач — відповідь `GET /auth/profile` (`UserEntity`,
@@ -33,6 +45,7 @@ class AppUser {
     this.fullName,
     this.groupName,
     this.isFirstLogin = false,
+    this.hasTeacherProfile = false,
   });
 
   factory AppUser.fromJson(Map<String, dynamic> json) {
@@ -60,6 +73,7 @@ class AppUser {
       fullName: fullName,
       groupName: groupName,
       isFirstLogin: json['isFirstLogin'] == true,
+      hasTeacherProfile: teacher is Map,
     );
   }
 
@@ -69,6 +83,12 @@ class AppUser {
   final String? fullName;
   final String? groupName;
   final bool isFirstLogin;
+
+  /// До акаунта прив'язано картку викладача (`teacher` у `GET /auth/profile`,
+  /// `UserService.findById` включає її для всіх ролей). Керівництво й
+  /// адміністратор із карткою теж ведуть заняття — як `hasTeacherProfile`
+  /// у `sidebar.tsx` вебу.
+  final bool hasTeacherProfile;
 
   String get displayName => fullName ?? email;
 }

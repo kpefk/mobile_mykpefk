@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../domain/admin_models.dart';
+import '../domain/user_forms.dart';
 
 final adminRepositoryProvider = Provider<AdminRepository>(
   (ref) => AdminRepository(ref.watch(dioProvider)),
@@ -54,4 +55,54 @@ class AdminRepository {
   Future<void> activate(String id) => guardApi(
     () => _dio.patch<void>('/admin/users/$id', data: {'isActive': true}),
   );
+
+  /// `POST /admin/users` `{ email, role, studentId?, teacherId? }` — сервер
+  /// генерує тимчасовий пароль, надсилає його листом і прив'язує записи
+  /// студента/викладача (409 — email або запис уже зайняті).
+  Future<AdminUser> createUser(Map<String, Object> body) => guardApi(() async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/admin/users',
+      data: body,
+    );
+    return AdminUser.fromJson(res.data!);
+  });
+
+  /// `PATCH /admin/users/:id` `{ email?, role? }` (`UpdateUserByAdminDto`).
+  Future<AdminUser> updateUser(String id, Map<String, Object> patch) =>
+      guardApi(() async {
+        final res = await _dio.patch<Map<String, dynamic>>(
+          '/admin/users/$id',
+          data: patch,
+        );
+        return AdminUser.fromJson(res.data!);
+      });
+
+  /// `PATCH /admin/users/:id/teacher` `{ teacherId }` — прив'язати картку
+  /// викладача (попередня звільняється) або відв'язати (`null`).
+  Future<AdminUser> linkTeacher(String id, String? teacherId) =>
+      guardApi(() async {
+        final res = await _dio.patch<Map<String, dynamic>>(
+          '/admin/users/$id/teacher',
+          data: {'teacherId': teacherId},
+        );
+        return AdminUser.fromJson(res.data!);
+      });
+
+  /// `GET /admin/unlinked-students` — студенти без акаунта (за ПІБ).
+  Future<List<UnlinkedStudent>> unlinkedStudents() => guardApi(() async {
+    final res = await _dio.get<List<dynamic>>('/admin/unlinked-students');
+    return [
+      for (final s in res.data ?? const [])
+        UnlinkedStudent.fromJson(Map<String, dynamic>.from(s as Map)),
+    ];
+  });
+
+  /// `GET /admin/unlinked-teachers` — картки викладачів без акаунта.
+  Future<List<UnlinkedTeacher>> unlinkedTeachers() => guardApi(() async {
+    final res = await _dio.get<List<dynamic>>('/admin/unlinked-teachers');
+    return [
+      for (final t in res.data ?? const [])
+        UnlinkedTeacher.fromJson(Map<String, dynamic>.from(t as Map)),
+    ];
+  });
 }

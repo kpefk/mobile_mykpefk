@@ -10,6 +10,7 @@ import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/two_factor_screen.dart';
 import '../features/admin/domain/admin_models.dart';
 import '../features/admin/presentation/user_card_screen.dart';
+import '../features/admin/presentation/user_form_screens.dart';
 import '../features/admin/presentation/users_screen.dart';
 import '../features/attendance/presentation/attendance_screen.dart';
 import '../features/dashboard/presentation/home_screen.dart';
@@ -41,7 +42,10 @@ import '../features/security/presentation/change_password_screen.dart';
 import '../features/security/presentation/security_screen.dart';
 import '../features/security/presentation/totp_setup_screen.dart';
 import '../features/settings/presentation/coming_soon_screen.dart';
+import '../features/more/presentation/more_screen.dart';
 import 'main_shell.dart';
+import 'navigation.dart';
+import 'personal_access.dart';
 import 'routes.dart';
 import 'splash_screen.dart';
 
@@ -54,10 +58,20 @@ final routerProvider = Provider<GoRouter>((ref) {
     fireImmediately: true,
   );
 
+  // Особистий доступ (картка викладача, куратор, завідувач кабінету) теж
+  // впливає на доступні маршрути.
+  final access = ValueNotifier<PersonalAccess>(const PersonalAccess());
+  ref.listen(
+    personalAccessProvider,
+    (_, next) => access.value = next,
+    fireImmediately: true,
+  );
+
   final router = GoRouter(
     initialLocation: Routes.splash,
-    refreshListenable: session,
-    redirect: (context, state) => sessionRedirect(session.value, state.uri),
+    refreshListenable: Listenable.merge([session, access]),
+    redirect: (context, state) =>
+        sessionRedirect(session.value, state.uri, access: access.value),
     routes: [
       GoRoute(
         path: Routes.splash,
@@ -120,6 +134,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(() {
     router.dispose();
     session.dispose();
+    access.dispose();
   });
   return router;
 });
@@ -189,7 +204,10 @@ List<GoRoute> officeRoutes() => [
           final group = q['group'];
           final term = q['term'];
           final year = q['year'];
-          if (semester == null || group == null || term == null || year == null) {
+          if (semester == null ||
+              group == null ||
+              term == null ||
+              year == null) {
             return const DisciplinesScreen();
           }
           return DisciplineSummaryScreen(
@@ -318,10 +336,30 @@ StatefulShellRoute mainShellRoute() => StatefulShellRoute.indexedStack(
                 : null,
           ),
           routes: [
+            // `new` — перед `:id`, інакше збігся б як ідентифікатор.
+            GoRoute(
+              path: 'new',
+              builder: (context, state) {
+                final role = UserRole.fromApi(
+                  state.uri.queryParameters['role'],
+                );
+                return CreateUserScreen(
+                  initialRole: role == UserRole.unknown ? null : role,
+                  initialStudentId: state.uri.queryParameters['student'],
+                );
+              },
+            ),
             GoRoute(
               path: ':id',
               builder: (context, state) =>
                   UserCardScreen(userId: state.pathParameters['id']!),
+              routes: [
+                GoRoute(
+                  path: 'edit',
+                  builder: (context, state) =>
+                      EditUserScreen(userId: state.pathParameters['id']!),
+                ),
+              ],
             ),
           ],
         ),
@@ -342,6 +380,14 @@ StatefulShellRoute mainShellRoute() => StatefulShellRoute.indexedStack(
         ),
       ],
     ),
+    StatefulShellBranch(
+      routes: [
+        GoRoute(
+          path: Routes.more,
+          builder: (context, state) => const MoreScreen(),
+        ),
+      ],
+    ),
   ],
 );
 
@@ -356,9 +402,14 @@ DateTime? _dateParam(String? v) {
 ///   йшли, щоб deep link на кшталт `/reset-password?token=…` не загубився);
 /// - без сесії — лише публічні екрани (вхід, реєстрація, відновлення);
 /// - із сесією — публічні екрани недоступні, переводимо на головну;
-/// - розділи іншої ролі (оцінки студента, журнал і група викладача) — на головну.
+/// - розділи, недоступні ролі чи особистому доступу (оцінки студента,
+///   журнал без картки викладача, «Моя група» не куратора) — на головну.
 @visibleForTesting
-String? sessionRedirect(AsyncValue<AppUser?> session, Uri uri) {
+String? sessionRedirect(
+  AsyncValue<AppUser?> session,
+  Uri uri, {
+  PersonalAccess access = const PersonalAccess(),
+}) {
   final path = uri.path;
 
   if (!session.hasValue) {
@@ -386,5 +437,5 @@ String? sessionRedirect(AsyncValue<AppUser?> session, Uri uri) {
   }
   if (path == Routes.splash || Routes.isPublic(path)) return Routes.home;
   // Розділи іншої ролі (напр. push «/journal» на телефоні студента).
-  return Routes.allows(path, user.role) ? null : Routes.home;
+  return Routes.allows(path, user.role, access) ? null : Routes.home;
 }

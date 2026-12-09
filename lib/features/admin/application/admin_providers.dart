@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/application/session_controller.dart';
 import '../data/admin_repository.dart';
 import '../domain/admin_models.dart';
+import '../domain/user_forms.dart';
 
 final adminStatsProvider = FutureProvider<AdminStats>((ref) {
   ref.watch(currentUserIdProvider);
@@ -45,9 +46,68 @@ class AdminActions {
       case AdminAction.activate:
         await repo.activate(userId);
     }
+    _refresh(userId);
+  }
+
+  /// Картка, список, лічильники головної й списки незв'язаних записів.
+  void _refresh([String? userId]) {
+    if (userId != null) _ref.invalidate(adminUserProvider(userId));
     _ref
-      ..invalidate(adminUserProvider(userId))
       ..invalidate(adminUsersProvider)
-      ..invalidate(adminStatsProvider);
+      ..invalidate(adminStatsProvider)
+      ..invalidate(unlinkedStudentsProvider)
+      ..invalidate(unlinkedTeachersProvider);
+  }
+
+  /// `POST /admin/users`.
+  Future<AdminUser> create(CreateUserDraft draft) async {
+    final user = await _ref
+        .read(adminRepositoryProvider)
+        .createUser(draft.toJson());
+    _refresh();
+    return user;
+  }
+
+  /// Зберігає редагування: спершу email/роль (від ролі залежить, чи можна
+  /// прив'язати картку викладача), потім картку. Повертає оновленого
+  /// користувача; якщо другий крок не вдався, перший уже збережено —
+  /// картка й список оновлюються в будь-якому разі.
+  Future<AdminUser?> update(AdminUser original, UserUpdatePlan plan) async {
+    final repo = _ref.read(adminRepositoryProvider);
+    AdminUser? result;
+    try {
+      if (plan.patch.isNotEmpty) {
+        result = await repo.updateUser(original.id, plan.patch);
+      }
+      switch (plan.teacher) {
+        case LinkTeacher(:final teacherId):
+          result = await repo.linkTeacher(original.id, teacherId);
+        case UnlinkTeacher():
+          result = await repo.linkTeacher(original.id, null);
+        case KeepTeacher():
+          break;
+      }
+    } finally {
+      _refresh(original.id);
+      // Власний акаунт: картка викладача змінює меню й доступні розділи.
+      if (original.id == _ref.read(currentUserIdProvider)) {
+        await _ref.read(sessionProvider.notifier).reload();
+      }
+    }
+    return result;
   }
 }
+
+/// Студенти без акаунта — вибір у формі створення.
+final unlinkedStudentsProvider =
+    FutureProvider.autoDispose<List<UnlinkedStudent>>((ref) {
+      ref.watch(currentUserIdProvider);
+      return ref.watch(adminRepositoryProvider).unlinkedStudents();
+    }, retry: (_, _) => null);
+
+/// Картки викладачів без акаунта — вибір у формах створення й редагування.
+final unlinkedTeachersProvider =
+    FutureProvider.autoDispose<List<UnlinkedTeacher>>((ref) {
+      ref.watch(currentUserIdProvider);
+      return ref.watch(adminRepositoryProvider).unlinkedTeachers();
+    }, retry: (_, _) => null);

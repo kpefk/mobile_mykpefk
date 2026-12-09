@@ -83,9 +83,4 @@ class Classroom {
 
   /// `Ауд. 305` / `Ауд. №6а`.
   String get title => 'Ауд. $number';
-
-  /// Публічний проксі фото бекенду (`GET /classrooms/photos/:googleFileId`,
-  /// `@Public()`), тож `Image.network` не потребує cookie.
-  static String photoUrl(String apiUrl, String googleFileId) =>
-      '$apiUrl/classrooms/photos/${Uri.encodeComponent(googleFileId)}';
 }

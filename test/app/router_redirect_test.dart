@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_mykpefk/app/navigation.dart';
 import 'package:mobile_mykpefk/app/router.dart';
 import 'package:mobile_mykpefk/app/routes.dart';
 import 'package:mobile_mykpefk/features/auth/domain/app_user.dart';
@@ -168,6 +169,9 @@ void main() {
         Routes.users,
         Routes.usersFiltered('inactive'),
         Routes.user('u-1'),
+        Routes.newUser,
+        Routes.newUserWithRole(UserRole.teacher),
+        Routes.editUser('u-1'),
         Routes.adminStudents,
         Routes.home,
         Routes.profile,
@@ -180,6 +184,8 @@ void main() {
       for (final s in [signedIn, teacher, director]) {
         expect(go(s, Routes.users), Routes.home);
         expect(go(s, Routes.user('u-1')), Routes.home);
+        expect(go(s, Routes.newUser), Routes.home);
+        expect(go(s, Routes.editUser('u-1')), Routes.home);
       }
     });
 
@@ -207,21 +213,50 @@ void main() {
     final dispatcher = as(UserRole.scheduleDispatcher);
     final admin = as(UserRole.administrator);
 
-    test('безпека й кабінети — усім ролям', () {
+    test('безпека, розклад, сповіщення й «Ще» — усім ролям', () {
       for (final s in [student, teacher, head, dispatcher, admin]) {
         for (final path in [
           Routes.securitySettings,
           Routes.changePassword,
           Routes.changeEmail,
           Routes.totpSetup,
-          Routes.classrooms,
-          Routes.myClassroom,
-          Routes.classroom('c-1'),
           Routes.schedule,
+          Routes.notifications,
+          Routes.more,
         ]) {
           expect(go(s, path), isNull, reason: '${s.value!.role} $path');
         }
       }
+    });
+
+    test('навчальні кабінети — CLASSROOM_ROLES (диспетчер і керівництво)', () {
+      for (final s in [head, deputy, dispatcher, admin]) {
+        expect(go(s, Routes.classrooms), isNull);
+        expect(go(s, Routes.classroom('c-1')), isNull);
+      }
+      for (final s in [student, teacher]) {
+        expect(go(s, Routes.classrooms), Routes.home);
+        expect(go(s, Routes.classroom('c-1')), Routes.home);
+      }
+    });
+
+    test('«Мій кабінет» — лише завідувачу кабінету (невідомо — пускаємо)', () {
+      String? myRoom(AsyncData<AppUser?> s, PersonalAccess a) =>
+          sessionRedirect(s, Uri.parse(Routes.myClassroom), access: a);
+      expect(myRoom(teacher, const PersonalAccess()), isNull);
+      expect(myRoom(teacher, const PersonalAccess(classroomHead: true)), isNull);
+      expect(
+        myRoom(teacher, const PersonalAccess(classroomHead: false)),
+        Routes.home,
+      );
+      expect(
+        myRoom(student, const PersonalAccess(classroomHead: true)),
+        Routes.home,
+      );
+      expect(
+        myRoom(dispatcher, const PersonalAccess(classroomHead: true)),
+        Routes.home,
+      );
     });
 
     test('групи — адміністрації й диспетчеру', () {
@@ -258,11 +293,58 @@ void main() {
       }
     });
 
-    test('навантаження — лише викладачу', () {
-      expect(go(teacher, Routes.teacherLoad), isNull);
-      for (final s in [student, head, admin]) {
-        expect(go(s, Routes.teacherLoad), Routes.home);
+    test('навантаження — викладачу й заступнику/директору/адміну з карткою', () {
+      const withCard = PersonalAccess(hasTeacherProfile: true);
+      String? load(AsyncData<AppUser?> s, PersonalAccess a) =>
+          sessionRedirect(s, Uri.parse(Routes.teacherLoad), access: a);
+      expect(load(teacher, const PersonalAccess()), isNull);
+      expect(load(deputy, withCard), isNull);
+      expect(load(admin, withCard), isNull);
+      expect(load(deputy, const PersonalAccess()), Routes.home);
+      expect(load(admin, const PersonalAccess()), Routes.home);
+      // `/teacher-load/my` бекенд не відкриває завідувачу й диспетчеру.
+      expect(load(head, withCard), Routes.home);
+      expect(load(dispatcher, withCard), Routes.home);
+      expect(load(student, withCard), Routes.home);
+    });
+
+    test('журнал заняття — керівництву й адміну лише з карткою викладача', () {
+      const withCard = PersonalAccess(hasTeacherProfile: true);
+      final lesson = Routes.journalLesson('e1', DateTime(2026, 12, 8));
+      for (final s in [head, deputy, as(UserRole.director), admin]) {
+        for (final path in [Routes.journal, '/journal?date=2026-12-08', lesson]) {
+          expect(
+            sessionRedirect(s, Uri.parse(path), access: withCard),
+            isNull,
+            reason: '${s.value!.role} $path',
+          );
+          expect(
+            sessionRedirect(s, Uri.parse(path)),
+            Routes.home,
+            reason: '${s.value!.role} без картки $path',
+          );
+        }
       }
+      expect(
+        sessionRedirect(dispatcher, Uri.parse(Routes.journal), access: withCard),
+        Routes.home,
+      );
+    });
+
+    test('«Моя група» — куратору й завідувачу з групами', () {
+      String? group(AsyncData<AppUser?> s, PersonalAccess a) =>
+          sessionRedirect(s, Uri.parse(Routes.groupAttendance), access: a);
+      const leader = PersonalAccess(groupLeader: true);
+      const notLeader = PersonalAccess(groupLeader: false);
+      expect(group(teacher, leader), isNull);
+      expect(group(teacher, notLeader), Routes.home);
+      expect(group(head, leader), isNull);
+      expect(group(head, notLeader), Routes.home);
+      expect(group(admin, leader), isNull);
+      // Поки групи не завантажені — не блокуємо (push куратору).
+      expect(group(head, const PersonalAccess()), isNull);
+      expect(group(student, leader), Routes.home);
+      expect(group(dispatcher, leader), Routes.home);
     });
 
     test('опитування й вибіркові — лише студенту (зокрема push /surveys)', () {

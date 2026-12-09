@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/navigation.dart';
+import '../../../app/navigation_widgets.dart';
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/academic_calendar.dart';
@@ -14,7 +16,6 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/list_item_nav.dart';
 import '../../../core/widgets/main_app_bar.dart';
 import '../../../core/widgets/progress_row.dart';
-import '../../../core/widgets/quick_link.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/state_views.dart';
@@ -43,7 +44,8 @@ class OfficeHomeScreen extends ConsumerWidget {
     final role = user?.role ?? UserRole.unknown;
     final management = role.isManagement;
     final profile = ref.watch(profileProvider).value;
-    final firstName = profile?.firstName ?? HomeScreen.firstNameOf(user?.fullName);
+    final firstName =
+        profile?.firstName ?? HomeScreen.firstNameOf(user?.fullName);
     final groups = ref.watch(allGroupsProvider);
 
     Future<void> refresh() async {
@@ -105,7 +107,7 @@ class OfficeHomeScreen extends ConsumerWidget {
             const SizedBox(height: AppSpace.s6),
             const SectionHeader(title: 'Швидкі переходи'),
             const SizedBox(height: AppSpace.s3),
-            _OfficeQuickLinks(management: management),
+            const _OfficeQuickLinks(),
           ],
         ),
       ),
@@ -211,59 +213,24 @@ class _AttendanceSection extends ConsumerWidget {
   }
 }
 
+/// Швидкі переходи керівництва й диспетчера — за правилами сайдбару вебу;
+/// керівник із карткою викладача бачить і журнал заняття, навантаження,
+/// «Мою групу» та «Мій кабінет».
 class _OfficeQuickLinks extends StatelessWidget {
-  const _OfficeQuickLinks({required this.management});
-
-  final bool management;
+  const _OfficeQuickLinks();
 
   @override
-  Widget build(BuildContext context) {
-    final links = [
-      QuickLink(
-        icon: LucideIcons.calendar,
-        label: 'Розклад',
-        onTap: () => context.go(Routes.schedule),
-      ),
-      QuickLink(
-        icon: LucideIcons.users,
-        label: 'Групи',
-        onTap: () => context.push(Routes.groups),
-      ),
-      if (management) ...[
-        QuickLink(
-          icon: LucideIcons.graduationCap,
-          label: 'Студенти',
-          onTap: () => context.go(Routes.adminStudents),
-        ),
-        QuickLink(
-          icon: LucideIcons.userCheck,
-          label: 'Відвідуваність',
-          onTap: () => context.push(Routes.disciplines),
-        ),
-      ],
-      QuickLink(
-        icon: LucideIcons.school,
-        label: 'Кабінети',
-        onTap: () => context.push(Routes.classrooms),
-      ),
-      QuickLink(
-        icon: LucideIcons.user,
-        label: 'Профіль',
-        onTap: () => context.go(Routes.profile),
-      ),
-    ];
-    return Column(
-      spacing: AppSpace.s3,
-      children: [
-        for (var i = 0; i < links.length; i += 2)
-          Row(
-            spacing: AppSpace.s3,
-            children: [
-              Expanded(child: links[i]),
-              Expanded(child: links[i + 1]),
-            ],
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => const NavQuickLinks(
+    candidates: [
+      NavItem.schedule,
+      NavItem.groups,
+      NavItem.students,
+      NavItem.groupJournal,
+      NavItem.journal,
+      NavItem.myGroup,
+      NavItem.myClassroom,
+      NavItem.teacherLoad,
+      NavItem.classrooms,
+    ],
+  );
 }

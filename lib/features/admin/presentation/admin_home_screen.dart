@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/navigation.dart';
+import '../../../app/navigation_widgets.dart';
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/number_format.dart';
@@ -16,7 +18,6 @@ import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/domain/app_user.dart';
 import '../../groups/domain/college_group.dart';
-import '../../settings/presentation/coming_soon_screen.dart';
 import '../../notifications/application/notifications_providers.dart';
 import '../application/admin_providers.dart';
 import '../domain/admin_models.dart';
@@ -139,7 +140,8 @@ class AdminHomeScreen extends ConsumerWidget {
               icon: LucideIcons.triangleAlert,
               label: 'Викладачі без акаунту',
               value: formatCount(s.teachersWithoutAccount),
-              onTap: () => showWebOnly(context, 'Створення акаунтів'),
+              onTap: () =>
+                  context.push(Routes.newUserWithRole(UserRole.teacher)),
             ),
             NavListItem(
               icon: LucideIcons.triangleAlert,
@@ -212,40 +214,23 @@ class _AdminQuickLinks extends StatelessWidget {
   const _AdminQuickLinks();
 
   @override
-  Widget build(BuildContext context) {
-    QuickLink web(IconData icon, String label) => QuickLink(
-      icon: icon,
-      label: label,
-      onTap: () => showWebOnly(context, label),
-    );
-    final links = [
-      web(LucideIcons.userPlus, 'Вступна кампанія'),
+  Widget build(BuildContext context) => NavQuickLinks(
+    candidates: const [
+      NavItem.schedule,
+      NavItem.groups,
+      NavItem.classrooms,
+      NavItem.groupJournal,
+      NavItem.journal,
+      NavItem.myGroup,
+      NavItem.myClassroom,
+      NavItem.teacherLoad,
+    ],
+    extra: [
       QuickLink(
-        icon: LucideIcons.school,
-        label: 'Кабінети',
-        onTap: () => context.push(Routes.classrooms),
+        icon: LucideIcons.userPlus,
+        label: 'Новий користувач',
+        onTap: () => context.push(Routes.newUser),
       ),
-      web(LucideIcons.bookMarked, 'Освітні програми'),
-      web(LucideIcons.building2, 'Про заклад'),
-      web(LucideIcons.calendar, 'Конструктор розкладу'),
-      QuickLink(
-        icon: LucideIcons.users,
-        label: 'Групи',
-        onTap: () => context.push(Routes.groups),
-      ),
-    ];
-    return Column(
-      spacing: AppSpace.s3,
-      children: [
-        for (var i = 0; i < links.length; i += 2)
-          Row(
-            spacing: AppSpace.s3,
-            children: [
-              Expanded(child: links[i]),
-              Expanded(child: links[i + 1]),
-            ],
-          ),
-      ],
-    );
-  }
+    ],
+  );
 }

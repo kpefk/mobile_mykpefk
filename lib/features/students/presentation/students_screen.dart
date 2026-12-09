@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/clock.dart';
 import '../../../core/utils/number_format.dart';
 import '../../../core/utils/plural.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/card_sliver_list.dart';
 import '../../../core/widgets/entity_row.dart';
@@ -16,9 +17,14 @@ import '../../../core/widgets/main_app_bar.dart';
 import '../../../core/widgets/state_views.dart';
 import '../application/students_providers.dart';
 import '../domain/student_record.dart';
+import '../domain/students_query.dart';
+import 'students_filter_sheet.dart';
 
 /// Вкладка «Студенти» (адміністратор і керівництво): довідник студентів із
-/// ЄДЕБО — пошук за ПІБ чи групою, фільтри, картка лише для перегляду.
+/// ЄДЕБО — пошук за ПІБ чи групою, стан навчання (чипи), фільтри за курсом,
+/// групою, спеціальністю, формою, рівнем, акаунтом і особливостями
+/// (шторка, активні фільтри — чипами з «Скинути все»), сортування; картка
+/// лише для перегляду. Фільтри живуть, доки відкрито вкладку.
 class StudentsScreen extends ConsumerStatefulWidget {
   const StudentsScreen({super.key});
 
@@ -27,28 +33,54 @@ class StudentsScreen extends ConsumerStatefulWidget {
 }
 
 class _StudentsScreenState extends ConsumerState<StudentsScreen> {
-  StudentsFilter _filter = StudentsFilter.studying;
+  StudentsFilter _status = StudentsFilter.studying;
+  StudentFilters _filters = StudentFilters.empty;
+  StudentSort _sort = StudentSort.nameAsc;
   String _query = '';
+
+  List<StudentRecord> _visible(
+    List<StudentRecord> all,
+    DateTime now, {
+    StudentFilters? filters,
+  }) => queryStudents(
+    all.where((s) => _status.matches(s, now)),
+    search: _query,
+    filters: filters ?? _filters,
+    sort: _sort,
+  );
+
+  Future<void> _openFilters(List<StudentRecord> all, DateTime now) async {
+    final result = await showStudentFilterSheet(
+      context,
+      students: all,
+      initial: _filters,
+      countFor: (f) => _visible(all, now, filters: f).length,
+    );
+    if (result != null && mounted) setState(() => _filters = result);
+  }
+
+  Future<void> _openSort() async {
+    final result = await showStudentSortSheet(context, _sort);
+    if (result != null && mounted) setState(() => _sort = result);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     final students = ref.watch(studentsProvider);
     final now = ref.watch(clockProvider)();
     final all = students.value ?? const <StudentRecord>[];
-    final q = _query.trim().toLowerCase();
-    final visible = [
-      for (final s in all)
-        if (_filter.matches(s, now) &&
-            (q.isEmpty ||
-                s.fullName.toLowerCase().contains(q) ||
-                (s.groupName?.toLowerCase().contains(q) ?? false)))
-          s,
-    ];
+    final visible = _visible(all, now);
+    // Лічильники стану — з урахуванням пошуку й фільтрів.
+    final base = queryStudents(all, search: _query, filters: _filters);
     final counts = {
       for (final f in StudentsFilter.values)
-        f: all.where((s) => f.matches(s, now)).length,
+        f: base.where((s) => f.matches(s, now)).length,
     };
-    final studying = counts[StudentsFilter.studying]!;
+    final studying = all
+        .where((s) => StudentsFilter.studying.matches(s, now))
+        .length;
+    final active = _filters.activeValues;
 
     return Scaffold(
       appBar: MainAppBar(
@@ -79,7 +111,39 @@ class _StudentsScreenState extends ConsumerState<StudentsScreen> {
                     textInputAction: TextInputAction.search,
                     onChanged: (v) => setState(() => _query = v),
                   ),
-                  const SizedBox(height: AppSpace.s4),
+                  const SizedBox(height: AppSpace.s3),
+                  Row(
+                    spacing: AppSpace.s3,
+                    children: [
+                      Expanded(
+                        child: AppButton(
+                          label: active.isEmpty
+                              ? 'Фільтри'
+                              : 'Фільтри · ${active.length}',
+                          variant: AppButtonVariant.outline,
+                          leading: const Icon(
+                            LucideIcons.slidersHorizontal,
+                            size: 20,
+                          ),
+                          onPressed: students.hasValue
+                              ? () => _openFilters(all, now)
+                              : null,
+                        ),
+                      ),
+                      Expanded(
+                        child: AppButton(
+                          label: _sort.shortLabel,
+                          variant: AppButtonVariant.outline,
+                          leading: const Icon(
+                            LucideIcons.arrowUpDown,
+                            size: 20,
+                          ),
+                          onPressed: _openSort,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.s3),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -89,12 +153,48 @@ class _StudentsScreenState extends ConsumerState<StudentsScreen> {
                           AppFilterChip(
                             label: f.label,
                             count: students.hasValue ? counts[f] : null,
-                            active: f == _filter,
-                            onTap: () => setState(() => _filter = f),
+                            active: f == _status,
+                            onTap: () => setState(() => _status = f),
                           ),
                       ],
                     ),
                   ),
+                  if (active.isNotEmpty) ...[
+                    const SizedBox(height: AppSpace.s3),
+                    Wrap(
+                      spacing: AppSpace.s2,
+                      runSpacing: AppSpace.s2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        for (final v in active)
+                          _ActiveFilterChip(
+                            label: v.value,
+                            onRemove: () => setState(
+                              () =>
+                                  _filters = _filters.toggle(v.field, v.value),
+                            ),
+                          ),
+                        TextButton(
+                          onPressed: () =>
+                              setState(() => _filters = StudentFilters.empty),
+                          child: Text(
+                            'Скинути все',
+                            style: AppText.bodyMedium.copyWith(
+                              color: c.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (students.hasValue &&
+                      (active.isNotEmpty || _query.trim().isNotEmpty)) ...[
+                    const SizedBox(height: AppSpace.s2),
+                    Text(
+                      'Знайдено: ${formatCount(visible.length)}',
+                      style: AppText.caption.copyWith(color: c.mutedForeground),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -115,9 +215,9 @@ class _StudentsScreenState extends ConsumerState<StudentsScreen> {
                         child: MessageView(
                           icon: LucideIcons.userSearch,
                           title: 'Нікого не знайдено',
-                          message: _query.isEmpty
+                          message: _query.isEmpty && active.isEmpty
                               ? 'У цій категорії студентів немає.'
-                              : 'Спробуйте інше прізвище або групу.',
+                              : 'Змініть пошук або фільтри.',
                         ),
                       ),
                     ]
@@ -142,6 +242,50 @@ class _StudentsScreenState extends ConsumerState<StudentsScreen> {
                     ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Чип активного фільтра з кнопкою «прибрати».
+class _ActiveFilterChip extends StatelessWidget {
+  const _ActiveFilterChip({required this.label, required this.onRemove});
+
+  final String label;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      label: 'Прибрати фільтр $label',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onRemove,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s3, 6, AppSpace.s2, 6),
+          decoration: BoxDecoration(
+            color: c.primaryLight,
+            borderRadius: BorderRadius.circular(AppRadius.full),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpace.s1,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 240),
+                child: Text(
+                  label,
+                  style: AppText.caption.copyWith(color: c.primary),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Icon(LucideIcons.x, size: 14, color: c.primary),
+            ],
+          ),
         ),
       ),
     );

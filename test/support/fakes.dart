@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
+import 'package:mobile_mykpefk/core/api/api_exception.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -22,6 +26,7 @@ import 'package:mobile_mykpefk/features/journal/domain/lesson_session.dart';
 
 import 'package:mobile_mykpefk/features/admin/data/admin_repository.dart';
 import 'package:mobile_mykpefk/features/admin/domain/admin_models.dart';
+import 'package:mobile_mykpefk/features/admin/domain/user_forms.dart';
 
 import 'package:mobile_mykpefk/features/notifications/data/notifications_repository.dart';
 import 'package:mobile_mykpefk/features/notifications/domain/app_notification.dart';
@@ -209,6 +214,63 @@ class FakeAdminRepository extends AdminRepository {
   @override
   Future<void> activate(String id) =>
       _act('activate', id, (u) => u['isActive'] = true);
+
+  /// Тіла запитів створення/оновлення (перевірка форм).
+  final created = <Map<String, Object>>[];
+  final patches = <Map<String, Object>>[];
+  final teacherLinks = <String?>[];
+
+  @override
+  Future<AdminUser> createUser(Map<String, Object> body) async {
+    calls.add('create:${body['email']}');
+    if (actionError != null) throw actionError!;
+    created.add(body);
+    final json = adminUserJson(
+      id: 'u-new',
+      email: body['email']! as String,
+      role: body['role']! as String,
+      isFirstLogin: true,
+    );
+    _users.insert(0, json);
+    return AdminUser.fromJson(json);
+  }
+
+  @override
+  Future<AdminUser> updateUser(String id, Map<String, Object> patch) async {
+    calls.add('update:$id');
+    if (actionError != null) throw actionError!;
+    patches.add(patch);
+    final u = _users.firstWhere((u) => u['id'] == id)..addAll(patch);
+    return AdminUser.fromJson(u);
+  }
+
+  @override
+  Future<AdminUser> linkTeacher(String id, String? teacherId) async {
+    calls.add('linkTeacher:$id:$teacherId');
+    if (actionError != null) throw actionError!;
+    teacherLinks.add(teacherId);
+    final u = _users.firstWhere((u) => u['id'] == id);
+    u['teacher'] = teacherId == null
+        ? null
+        : {
+            'id': teacherId,
+            'lastName': 'Гнатюк',
+            'firstName': 'Ірина',
+            'middleName': null,
+            'positionName': 'Викладач',
+          };
+    return AdminUser.fromJson(u);
+  }
+
+  @override
+  Future<List<UnlinkedStudent>> unlinkedStudents() async => [
+    for (final s in unlinkedStudentsJson) UnlinkedStudent.fromJson(s),
+  ];
+
+  @override
+  Future<List<UnlinkedTeacher>> unlinkedTeachers() async => [
+    for (final t in unlinkedTeachersJson) UnlinkedTeacher.fromJson(t),
+  ];
 }
 
 const testTeacher = AppUser(
@@ -240,6 +302,11 @@ class FakeSession extends SessionController {
     logouts++;
     state = const AsyncData(null);
   }
+
+  int reloads = 0;
+
+  @override
+  Future<void> reload() async => reloads++;
 }
 
 class FakeProfileRepository extends ProfileRepository {
@@ -493,10 +560,31 @@ class FakeStudentsRepository extends StudentsRepository {
   ];
 }
 
+/// PNG 1×1 — «фото» кабінету в тестах.
+final testPngBytes = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+);
+
 class FakeClassroomsRepository extends ClassroomsRepository {
-  FakeClassroomsRepository({this.hasMine = true}) : super(Dio());
+  FakeClassroomsRepository({this.hasMine = true, this.brokenPhotos = const {}})
+    : super(Dio());
 
   final bool hasMine;
+
+  /// `fileId`, для яких проксі відповідає помилкою.
+  final Set<String> brokenPhotos;
+
+  /// Запити фото за `fileId` (перевірка кешу).
+  final photoCalls = <String>[];
+
+  @override
+  Future<Uint8List> photo(String googleFileId) async {
+    photoCalls.add(googleFileId);
+    if (brokenPhotos.contains(googleFileId)) {
+      throw const ApiException('Не знайдено.', statusCode: 404);
+    }
+    return testPngBytes;
+  }
 
   @override
   Future<List<Classroom>> all() async => [
@@ -603,6 +691,7 @@ List<Override> fakeOverrides({
   FakeTimetableRepository? timetable,
   FakeSurveysRepository? surveys,
   FakeElectivesRepository? electives,
+  FakeClassroomsRepository? classrooms,
 }) => [
   electivesRepositoryProvider.overrideWithValue(
     electives ?? FakeElectivesRepository(),
@@ -615,7 +704,9 @@ List<Override> fakeOverrides({
   ),
   groupsRepositoryProvider.overrideWithValue(FakeGroupsRepository()),
   studentsRepositoryProvider.overrideWithValue(FakeStudentsRepository()),
-  classroomsRepositoryProvider.overrideWithValue(FakeClassroomsRepository()),
+  classroomsRepositoryProvider.overrideWithValue(
+    classrooms ?? FakeClassroomsRepository(),
+  ),
   disciplinesRepositoryProvider.overrideWithValue(FakeDisciplinesRepository()),
   teacherLoadRepositoryProvider.overrideWithValue(FakeTeacherLoadRepository()),
   notificationsRepositoryProvider.overrideWithValue(

@@ -33,7 +33,7 @@
 | **Викладач** | Власний розклад, головна | Журнал заняття (присутність і оцінка), кураторство, нагадування про журнал | Педагогічне навантаження (перегляд) |
 | **Керівництво** (завідувач, заступник, директор) | Розклад, зведена відвідуваність | Рейтинг | — |
 | **Диспетчер розкладу** | Перегляд розкладу | — | Оперативна заміна пари |
-| **Адміністратор** | Дашборд, список користувачів | Скинути пароль або 2FA, деактивувати акаунт | — |
+| **Адміністратор** | Дашборд, список користувачів, створення й редагування користувачів (email, роль, картка викладача) | Скинути пароль або 2FA, деактивувати акаунт | — |
 
 Для всіх ролей: вхід (email + пароль, 2FA, Google), відновлення пароля, реєстрація студента, світла й темна тема, центр сповіщень.
 
@@ -91,8 +91,11 @@ lib/
 ├── app/
 │   ├── app.dart             # MaterialApp.router, світла/темна тема (themeModeProvider), uk_UA
 │   ├── router.dart          # GoRouter + перенаправлення за станом сесії + вкладки (StatefulShellRoute)
-│   ├── routes.dart          # шляхи маршрутів, backOrHome()
-│   ├── main_shell.dart      # нижня панель за роллю: студент — Головна/Розклад/Оцінки/Профіль, викладач — Головна/Розклад/Журнал/Групи/Профіль, адміністратор — Головна/Користувачі/Студенти/Розклад/Профіль, керівництво — Головна/Розклад/Студенти/Профіль, диспетчер — Головна/Розклад/Профіль
+│   ├── routes.dart          # шляхи маршрутів, Routes.allows (роль + особистий доступ), backOrHome()
+│   ├── navigation.dart      # дзеркало sidebar.tsx вебу: набори ролей, NavItem, видимість, вкладки, меню «Ще»
+│   ├── personal_access.dart # особистий доступ: картка викладача, «Моя група», «Мій кабінет»
+│   ├── navigation_widgets.dart # openNavItem, швидкі переходи головних (NavQuickLinks)
+│   ├── main_shell.dart      # нижня панель за роллю (≤ 5 вкладок, остання — «Ще»), див. «Ролі й маршрути»
 │   ├── theme_mode.dart      # вибір теми (світла/темна/системна), зберігається в secure storage
 │   └── splash_screen.dart   # перевірка збереженої сесії після нативного splash
 ├── core/
@@ -121,11 +124,12 @@ lib/
     ├── teacher_load/        # педнавантаження викладача (/teacher-load/my)
     ├── profile/             # GET /auth/profile (StudentProfileEntity), екран профілю, тема, вихід
     ├── settings/            # повідомлення «доступно у вебі / недоступно» (showWebOnly, showUnavailable)
-    ├── admin/               # адміністратор: /admin/dashboard-stats, /admin/users, дії з акаунтом
+    ├── admin/               # адміністратор: /admin/dashboard-stats, /admin/users, створення/редагування, дії з акаунтом
+    ├── more/                # вкладка «Ще»: розділи ролі, яких немає на панелі
     └── notifications/       # центр і налаштування сповіщень, routeForNotification, push (токен, переходи)
 ```
 
-Компоненти `core/widgets` (назви — як у Figma): `AppButton`, `AppTextField`, `AppAlert`, `AppCheckbox`, `OtpInput`, `BrandLockup`, `TopBar`/`FormScreen` (AppBar з «назад»), `MainAppBar` (AppBar без «назад» + `AppBarAction`), `AppTabBar` (TabBar), `StatCard`, `QuickLink`, `LessonCard` (Default/Now/Changed/Cancelled), `LessonTypeBadge`, `ChangeBadge`, `DayChip`, `GradeListItem` (ListItem/Grade), `NavListItem` (ListItem/Nav), `SectionHeader`, `ProfileField`, `RoleBadge`, `AppAvatar`, `AppSegmentedControl` і `ThemeSegmentedControl` (SegmentedControl/Theme), `AppCard`, `ProgressRow` (AttendanceRow), `AttendanceMark`, `StudentJournalRow` (StudentRow/Journal), `AppFilterChip` (FilterChip), `UserRow`, `NotificationItem`, `ChangeBanner`, `AppSwitch` (Switch), `SettingRow`, `LoadingView`/`MessageView` (завантаження, порожньо, помилка з повтором). Без макета, зібрані з тих самих токенів: `EntityRow` (рядок довідника в стилі `UserRow`), `CardSliverList` (лінивий список у картці), `showSearchPicker` (шторка вибору з пошуком); `LessonCard.period` (періодичність у тижневому розкладі), `AppTextField.maxLines` (абзац).
+Компоненти `core/widgets` (назви — як у Figma): `AppButton`, `AppTextField`, `AppAlert`, `AppCheckbox`, `OtpInput`, `BrandLockup`, `TopBar`/`FormScreen` (AppBar з «назад»), `MainAppBar` (AppBar без «назад» + `AppBarAction`), `AppTabBar` (TabBar), `StatCard`, `QuickLink`, `LessonCard` (Default/Now/Changed/Cancelled), `LessonTypeBadge`, `ChangeBadge`, `DayChip`, `GradeListItem` (ListItem/Grade), `NavListItem` (ListItem/Nav), `SectionHeader`, `ProfileField`, `RoleBadge`, `AppAvatar`, `AppSegmentedControl` і `ThemeSegmentedControl` (SegmentedControl/Theme), `AppCard`, `ProgressRow` (AttendanceRow), `AttendanceMark`, `StudentJournalRow` (StudentRow/Journal), `AppFilterChip` (FilterChip), `UserRow`, `NotificationItem`, `ChangeBanner`, `AppSwitch` (Switch), `SettingRow`, `LoadingView`/`MessageView` (завантаження, порожньо, помилка з повтором). Без макета, зібрані з тих самих токенів: `EntityRow` (рядок довідника в стилі `UserRow`, `leading` — напр. мініатюра фото), `AppSelectField` (поле вибору в стилі `TextField`, відкриває шторку), `CardSliverList` (лінивий список у картці), `showSearchPicker` (шторка вибору з пошуком); `LessonCard.period` (періодичність у тижневому розкладі), `AppTextField.maxLines` (абзац).
 
 ### Головні екрани студента (Figma, ряд 02)
 
@@ -154,7 +158,7 @@ lib/
 | Розклад `/schedule` | «Мій розклад», у картках — група; натискання на пару (сьогодні й раніше) — журнал | `/schedule/me` |
 | Журнал `/journal[?date=YYYY-MM-DD]` | Заняття за день (майбутні дні недоступні) | `GET /attendance/lessons?date` |
 | `/journal/lesson?entry=<scheduleEntryId>&date=` | Тема, лічильники, відмітки (натискання — наступний статус), оцінка 1…`gradeMax`, «Усі присутні», «Як на попередній парі», «Зберегти журнал» | `POST /attendance/sessions` (відкрити/створити), `PATCH /attendance/sessions/:id` (тема), `PUT …/records`, `POST …/carry-over` |
-| Групи `/group` | Показники групи, пошук, студенти з відвідуваністю; кілька груп — FilterChip | `/group-leader/my-groups`, `/:groupId/students`, `/:groupId/attendance` |
+| «Моя група» `/group` (у «Ще», лише куратору) | Показники групи, пошук, студенти з відвідуваністю; кілька груп — FilterChip | `/group-leader/my-groups`, `/:groupId/students`, `/:groupId/attendance` |
 | `/group/attendance` | Відвідуваність групи: студенти з ризиком, за дисциплінами (push куратору) | `/group-leader/:groupId/attendance` |
 
 Примітки:
@@ -163,11 +167,11 @@ lib/
 - Збереження оптимістичне: кнопка гасне одразу, при помилці чернетка лишається «незбереженою» з повідомленням. Вихід із незбереженими змінами — діалог «Зберегти / Не зберігати / Скасувати».
 - `GET /group-leader/:groupId/students` повертає й контакти батьків (бекенд пише аудит перегляду) — застосунок їх не читає. Середнього балу групи в API немає — замість нього «Занять проведено».
 - Push «Журнал не заповнено» має відкривати `/journal?date=<data.date>` (обробник push ще не реалізовано). Розділи іншої ролі перенаправляються на `/home`.
-- Швидкі переходи: «Успішність» → `/disciplines` (дисципліни з журналом і зведення), «Мій кабінет» → `/classrooms/my`, «Навантаження» → `/teacher-load`; «Опитування» — повідомлення (бекенд відкриває `/surveys/my` лише студентам).
+- Швидкі переходи (за правилами сайдбару вебу): «Відвідуваність» → `/journal`, «Журнал групи» → `/disciplines`, «Моя група» (лише куратору), «Мій кабінет» (лише завідувачу кабінету), «Навантаження» → `/teacher-load`, «Завдання» — пояснення (Google Classroom).
 
 | Маршрут | Що показує | Джерело даних |
 |---|---|---|
-| `/disciplines` | «Успішність»: дисципліни × групи з журналом (семестр, пошук, «Лише мої») | `GET /attendance/grid/options?academicYear` |
+| `/disciplines` | «Журнал групи»: дисципліни × групи з журналом (семестр, пошук, «Лише мої» — викладачу й керівнику з карткою) | `GET /attendance/grid/options?academicYear` |
 | `/disciplines/summary?group&term&year&semester` | Середня відвідуваність і бал, студенти: %, пропуски (н/п), запізнення, бал; сортування «Спершу ризик» | `GET /attendance/summary` |
 | `/teacher-load` | Години проти ліміту 720 × ставка, кількість дисциплін, дипломи, дисципліни за робочими планами | `GET /teacher-load/my?academicYear` |
 | `/classrooms/my` | Кабінет, яким завідує викладач (або «Ви не завідуєте кабінетом») | `GET /classrooms/my` |
@@ -177,12 +181,16 @@ lib/
 | Вкладка / маршрут | Що показує | Джерело даних |
 |---|---|---|
 | Головна `/home` | Акаунти, студенти, викладачі, групи; «Потребує уваги»; акаунти за ролями; покриття акаунтами | `GET /admin/dashboard-stats` |
-| Користувачі `/users[?filter=all\|students\|teachers\|staff\|inactive\|neverLoggedIn]` | Пошук за ПІБ/email, FilterChip з лічильниками, `UserRow` | `GET /admin/users` (усі одним запитом; пошук і фільтри — на клієнті) |
-| `/users/:id` | Шапка, обліковий запис, дані профілю, дії | `GET /admin/users/:id`; дії нижче |
-| Студенти `/students`, `/students/:id` | Довідник (пошук ПІБ/група; Навчаються / Без акаунта / Не навчаються / Усі), картка лише для перегляду | `GET /students?status=all` (картка — з того ж списку, без `GET /students/:id` з ПДн) |
-| Розклад `/schedule` | Тижневий розклад групи або викладача на поточний семестр (див. «Керівництво й диспетчер») | `/schedule`, `/schedule/by-teacher/:id` |
+| Користувачі `/users[?filter=all\|students\|teachers\|staff\|inactive\|neverLoggedIn]` | Пошук за ПІБ/email, FilterChip з лічильниками, `UserRow`; кнопка «Створити користувача» на панелі | `GET /admin/users` (усі одним запитом; пошук і фільтри — на клієнті) |
+| `/users/new[?role=TEACHER&student=<id>]` | «Новий користувач»: email, роль, для студента — запис ЄДЕБО без акаунта (обов'язково), для інших — картка викладача (для викладача обов'язково). Відкривається з панелі списку, з головної («Новий користувач», «Викладачі без акаунту» → роль «Викладач») і з картки студента без акаунта | `GET /admin/unlinked-students`, `GET /admin/unlinked-teachers`, `POST /admin/users` |
+| `/users/:id` | Шапка, обліковий запис, дані профілю, «Редагувати», дії | `GET /admin/users/:id`; дії нижче |
+| `/users/:id/edit` | Email, роль (власну — не можна), картка викладача (для ролей `TEACHER_LINKABLE_ROLES`); перед збереженням — діалог з наслідками | `PATCH /admin/users/:id` `{ email?, role? }`, потім `PATCH /admin/users/:id/teacher` `{ teacherId \| null }` |
+| Студенти `/students`, `/students/:id` | Довідник: пошук ПІБ/група, стан (Навчаються / Без акаунта / Не навчаються / Усі), шторка фільтрів (курс, група обраних курсів, спеціальність, форма навчання, освітній рівень, акаунт, дуальна форма / скорочений строк; у полі — «або», між полями — «і»), чипи активних фільтрів зі «Скинути все», сортування (ПІБ А–Я / Я–А, група, курс, дата вступу). Нічого не зберігається. Картка — перегляд; адміністратору для студента без акаунта — «Створити акаунт» | `GET /students?status=all` (картка — з того ж списку, без `GET /students/:id` з ПДн) |
+| Розклад `/schedule` (у «Ще») | Тижневий розклад групи або викладача на поточний семестр (див. «Керівництво й диспетчер») | `/schedule`, `/schedule/by-teacher/:id` |
 | `/groups[?filter=active\|noCurator\|archived]`, `/groups/:id` | Групи з куратором і кількістю студентів («Групи без куратора» з головної), картка: дані, відвідуваність, склад | `GET /groups`, `GET /groups/:id`, `GET /group-leader/:id/attendance` |
-| `/classrooms`, `/classrooms/:id` | Кабінети (пошук), картка: фото, тип, місткість, завідувач | `GET /classrooms`, `GET /classrooms/:id`, фото — публічний `GET /classrooms/photos/:fileId` |
+| `/classrooms`, `/classrooms/:id` | Кабінети (пошук, мініатюра першого фото в рядку), картка: галерея фото (гортання, натискання — повноекранний перегляд із масштабуванням), тип, місткість, завідувач | `GET /classrooms`, `GET /classrooms/:id`, фото — `GET /classrooms/photos/:googleFileId` (див. нижче) |
+
+Фото кабінетів: поле `photos` (`[{ url, googleFileId, order }]`, до 4, JSON у `Classroom`) — показуються за `order`. Проксі `GET /classrooms/photos/:googleFileId` — `@Public()` (cookie не потрібна), rate limit 120/хв, `Cache-Control: public, max-age=86400`, перед стрімом перевіряє, що файл належить кабінету. Байти завантажуються через `dio` (`ClassroomsRepository.photo`) і кешуються в `classroomPhotoProvider` за `fileId` (спільно для мініатюр, галереї й повноекранного перегляду; 10 хв після останнього показу; помилка не кешується), показ — `Image.memory` із плейсхолдерами завантаження й помилки.
 
 Дії картки (усі — після діалогу з ім'ям користувача й наслідками; потім картка, список і лічильники перечитуються):
 
@@ -193,7 +201,16 @@ lib/
 | Деактивувати (не для власного акаунта) | `DELETE /admin/users/:id` | `isActive = false` — новий вхід заборонено; наявні сесії завершуються на наступному запиті після оновлення сервера (фікс AuthGuard у `feat/mobile-api`, `bcdfae9`) |
 | Активувати | `PATCH /admin/users/:id` `{ isActive: true }` | Знову дозволяє вхід |
 
-«Змінити роль», створення користувача/акаунтів, «Вступна кампанія», «Освітні програми», «Про заклад», «Конструктор розкладу» — лише у вебкабінеті (повідомлення в застосунку). «Кабінети» й «Групи» — екрани застосунку.
+Створення й редагування користувачів (код бекенду `src/admin`, `src/user`):
+
+| Дія | Що робить бекенд |
+|---|---|
+| Створити (`POST /admin/users`, лише ADMINISTRATOR) | 409, якщо email уже є, студент чи картка викладача вже прив'язані; генерує тимчасовий пароль (`randomBytes(8)`), створює користувача, прив'язує `Student.userId` / `Teacher.userId`, надсилає лист «Тимчасовий пароль для входу в MyKPEFK». Без транзакції: якщо лист не відправився, акаунт уже створено. Записів у ЄДЕБО немає |
+| Змінити email (`PATCH /admin/users/:id`) | Одразу, без підтвердження й без листа; унікальність не перевіряється (дублікат → 500 від Prisma), тому застосунок перевіряє за списком користувачів |
+| Змінити роль | Роль діє одразу (AuthGuard читає користувача з БД на кожен запит, сесії не завершуються); при ролі ≠ HEAD_OF_DEPARTMENT видаляються закріплені спеціальності; прив'язки студента й картки викладача не змінюються. Застосунок забороняє змінювати власну роль |
+| Картка викладача (`PATCH /admin/users/:id/teacher`) | Лише для `TEACHER_LINKABLE_ROLES` (викладач, завідувач, заступник, директор, адміністратор), інакше 400; попередня картка звільняється (1:1), 409 — картка зайнята іншим акаунтом; `null` — відв'язати |
+
+Закріплені спеціальності завідувача (`PUT /admin/users/:id/specialties`), «Вступна кампанія», «Освітні програми», «Про заклад», «Конструктор розкладу» — лише у вебкабінеті.
 
 ### Керівництво й диспетчер розкладу (без макета)
 
@@ -216,13 +233,13 @@ lib/
 
 | Маршрут | Що показує | Бекенд |
 |---|---|---|
-| `/settings/security` (з профілю й push безпеки) | Спосіб 2FA і замаскований email; вимкнено → «Підключити автентифікатор» або «Отримувати код на email»; TOTP → «Вимкнути 2FA» (діалог з кодом); email → пояснення, що вимкнути може адміністратор, і перехід на автентифікатор; «Змінити пароль», «Змінити email», «Google-акаунт» | `GET /auth/2fa/status`, `POST /auth/2fa/email/enable`, `POST /auth/2fa/totp/disable` |
+| `/settings/security` (з профілю й push безпеки) | Спосіб 2FA і замаскований email; вимкнено → «Підключити автентифікатор» або «Отримувати код на email»; TOTP → «Вимкнути 2FA» (діалог з кодом); email → пояснення, що вимкнути може адміністратор, і перехід на автентифікатор; «Змінити пароль», «Змінити email» | `GET /auth/2fa/status`, `POST /auth/2fa/email/enable`, `POST /auth/2fa/totp/disable` |
 | `/settings/security/totp` | QR (PNG із `qrCodeDataUrl`, декодується без пакетів), ключ групами по 4 з копіюванням, копіювання `otpauth://`, введення 6 цифр | `POST /auth/2fa/totp/setup`, `POST /auth/2fa/totp/verify-setup` |
 | `/settings/security/password` | Поточний, новий (≥ 8 символів, як `ChangePasswordDto`), повтор | `PATCH /users/profile/change-password` `{ currentPassword, password, passwordRepeat }` |
 | `/settings/security/email` | Новий email і пароль → «Перевірте пошту» (підтвердження за посиланням із листа, воно відкриває вебкабінет) | `POST /users/profile/email` `{ newEmail, password }` |
 
 - Вимкнути email-2FA самостійно не можна: `POST /auth/2fa/email/disable` вимагає код із листа, але окремого маршруту надіслати такий код немає (код приходить лише при вході й там же витрачається) — тому в застосунку пояснення «зверніться до адміністратора» (`POST /users/:id/2fa/reset`).
-- «Google-акаунт» — пояснення: прив'язування/відв'язування в бекенді немає, вхід через Google працює за збігом email.
+- Пункту «Google-акаунт» немає ні в профілі, ні в «Безпеці»: прив'язування/відв'язування в бекенді немає, вхід через Google працює за збігом email (кнопка на екрані входу).
 
 ### Опитування й вибіркові дисципліни (v1.1–v1.2, студент)
 
@@ -236,7 +253,30 @@ lib/
 
 ### Ролі й маршрути
 
-`sessionRedirect` → `Routes.allows(path, role)`: `/grades`, `/attendance`, `/surveys*`, `/electives` — студент; `/journal*`, `/group*`, `/teacher-load` — викладач; `/users*` — адміністратор; `/students*` — адміністратор і керівництво; `/groups*` — адміністратор, керівництво, диспетчер; `/disciplines*` — викладач, керівництво, адміністратор; `/settings/*`, `/classrooms*`, `/notifications`, `/schedule`, `/profile` — усі. Інша роль іде на `/home`. Права все одно перевіряє бекенд.
+Навігація дзеркалить сайдбар вебу (`my.kpefk.com.ua/components/dashboard/sidebar.tsx`): керівництво й адміністратор теж можуть бути викладачами. Модель — `lib/app/navigation.dart` (набори ролей `ATTENDANCE_ROLES`, `PRIVILEGED_ROLES`, `PERSONAL_TEACHER_ROLES`, `CLASSROOM_ROLES` і особистий доступ), стан особистого доступу — `personalAccessProvider`:
+
+- **картка викладача** — роль TEACHER або `teacher != null` у `GET /auth/profile` (`AppUser.hasTeacherProfile`, `Profile.hasTeacherProfile`);
+- **«Моя група»** — `GET /group-leader/my-groups` не порожній (запит — якщо є картка викладача або роль завідувача);
+- **«Мій кабінет»** — `GET /classrooms/my` повертає кабінет (запит — якщо є картка).
+
+Нижня панель — не більше 5 вкладок: перші — з макетів Figma, останньою — «Ще» (`/more`) з рештою розділів ролі, згрупованих як у вебі (Загальне / Для викладачів / Управління). Розділ-гілка, відкритий із «Ще» (напр. журнал директора-викладача), підсвічує вкладку «Ще».
+
+| Роль | Вкладки | «Ще» |
+|---|---|---|
+| Студент | Головна, Розклад, Оцінки, Профіль, Ще | Вибіркові дисципліни, Завдання*, Опитування, Сповіщення |
+| Викладач | Головна, Розклад, Журнал, Профіль, Ще | Завдання*, Сповіщення; Журнал групи, Моя група (куратор), Мій кабінет (завідувач кабінету), Педагогічне навантаження |
+| Завідувач відділення | Головна, Розклад, Студенти, Профіль, Ще | Завдання*, Сповіщення; Журнал заняття (картка), Журнал групи, Моя група (групи спеціальностей), Мій кабінет (картка + кабінет); Навчальні групи, Навчальні кабінети |
+| Заступник, директор | Головна, Розклад, Студенти, Профіль, Ще | як у завідувача + Педагогічне навантаження (картка) |
+| Адміністратор | Головна, Користувачі, Студенти, Профіль, Ще | Розклад занять, Завдання*, Сповіщення; Журнал заняття, Педагогічне навантаження (картка), Журнал групи, Моя група, Мій кабінет; Навчальні групи, Навчальні кабінети |
+| Диспетчер розкладу | Головна, Розклад, Профіль, Ще | Сповіщення; Навчальні групи, Навчальні кабінети |
+
+\* «Завдання» — пояснення (Google Classroom, студентського маршруту бекенд не має).
+
+`sessionRedirect` → `Routes.allows(path, role, access)` — ті самі правила (роль + особистий доступ; поки особистий доступ невідомий, маршрут не блокується): `/grades`, `/attendance`, `/surveys*`, `/electives` — студент; `/journal*` — викладач або ATTENDANCE_ROLES з карткою; `/group*` — PERSONAL_TEACHER_ROLES з групами; `/classrooms/my` — PERSONAL_TEACHER_ROLES із кабінетом; `/teacher-load` — викладач або заступник/директор/адміністратор із карткою; `/disciplines*` — ATTENDANCE_ROLES; `/users*` — адміністратор; `/students*` — керівництво й адміністратор; `/groups*`, `/classrooms`, `/classrooms/:id` — керівництво, адміністратор, диспетчер; `/schedule`, `/notifications`, `/settings/*`, `/profile`, `/more` — усі. Інакше — `/home`. Права все одно перевіряє бекенд.
+
+Перевірено в бекенді: маршрути журналу (`/attendance/lessons`, `/attendance/sessions*`) — `@Authorization(...ATTENDANCE_ROLES)`; без `teacherId` керівнику повертаються **власні** заняття за прив'язаною карткою (`resolveTeacherId`), без картки — 400; редагувати заступник, директор і адміністратор можуть будь-яке заняття семестру (ELEVATED_ROLES), завідувач — лише власні, у межах 30 днів.
+
+Відмінності від вебу: «Список користувачів» — лише адміністратору (`/admin/*` бекенд відкриває тільки ADMINISTRATOR, веб показує всім PRIVILEGED_ROLES); «Педагогічне навантаження» — лише власне (`/teacher-load/my`: викладач, заступник, директор, адміністратор; завідувачу й диспетчеру бекенд відповідає 403, веб показує їм сторінку керування); «Успішність» викладача (оцінкові відомості `/grades/my-disciplines`) і «Опитування» не-студентів (конструктор) — лише у вебі; «Журнал групи» — зведення за дисциплінами (`/disciplines`), не сітка журналу; «Рейтинг успішності» й «Список викладачів» не додано (рейтинг потребує вибору групи/семестру й формули, список викладачів — окремий екран; див. HANDOFF). Не переносяться: Навчальні плани, Конструктор розкладу, Генерація дипломів, Перезарахування кредитів, Академічна мобільність, Вступна кампанія, Індивідуальні плани, ВК — адміністрування, Список ОПП, Атестація викладачів, Про заклад.
 
 Кольори у віджетах — лише `context.colors.<токен>`, текст — `AppText.<стиль>`; назви збігаються зі змінними та стилями Figma.
 
@@ -274,7 +314,8 @@ lib/
 | Опитування | `GET /surveys/my`, `POST /surveys/:id/submit` |
 | Безпека | `GET /auth/2fa/status`, `POST /auth/2fa/totp/setup`, `…/totp/verify-setup`, `…/totp/disable`, `…/email/enable`, `PATCH /users/profile/change-password`, `POST /users/profile/email` |
 | Вибіркові дисципліни | `GET /electives/my-blocks`, `GET /electives/my-selections`, `POST /electives/selections` |
-| Адміністрування | `GET /admin/…`, `PATCH /users/:id/reset-password`, `POST /users/:id/2fa/reset` |
+| Адміністрування | `GET /admin/…`, `POST /admin/users`, `PATCH /admin/users/:id`, `PATCH /admin/users/:id/teacher`, `GET /admin/unlinked-students`, `GET /admin/unlinked-teachers`, `PATCH /users/:id/reset-password`, `POST /users/:id/2fa/reset` |
+| Кабінети | `GET /classrooms`, `/classrooms/:id`, `/classrooms/my`, фото `GET /classrooms/photos/:googleFileId` (публічний) |
 
 ### Зміни в бекенді для мобільного
 

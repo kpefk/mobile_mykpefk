@@ -12,6 +12,7 @@ import '../../../core/widgets/entity_row.dart';
 import '../../../core/widgets/form_screen.dart';
 import '../../../core/widgets/state_views.dart';
 import '../application/classrooms_providers.dart';
+import 'classroom_photo.dart';
 
 /// Кабінети (`/classrooms`, усі ролі): пошук за номером, назвою чи
 /// завідувачем, картка кабінету.
@@ -100,6 +101,10 @@ class _ClassroomsScreenState extends ConsumerState<ClassroomsScreen> {
                           return EntityRow(
                             title: '${r.title} · ${r.name}',
                             icon: LucideIcons.doorOpen,
+                            // Перше фото кабінету (якщо є) — мініатюра.
+                            leading: r.photoIds.isEmpty
+                                ? null
+                                : ClassroomThumbnail(fileId: r.photoIds.first),
                             subtitle: r.headName == null
                                 ? 'Завідувача не призначено'
                                 : 'Завідувач: ${r.headName}',

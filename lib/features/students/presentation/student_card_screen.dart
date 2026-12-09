@@ -1,22 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/clock.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/avatar.dart';
 import '../../../core/widgets/form_screen.dart';
 import '../../../core/widgets/profile_field.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../auth/application/session_controller.dart';
+import '../../auth/domain/app_user.dart';
 import '../application/students_providers.dart';
 import '../domain/student_record.dart';
 
 /// Картка студента (`/students/:id`) — лише перегляд даних зі списку
-/// `GET /students` (без ПДн). Редагування й створення акаунта — у вебі.
+/// `GET /students` (без ПДн). Редагування — у вебі; акаунт без нього
+/// адміністратор створює кнопкою «Створити акаунт».
 class StudentCardScreen extends ConsumerWidget {
   const StudentCardScreen({super.key, required this.studentId});
 
@@ -26,6 +31,9 @@ class StudentCardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final record = ref.watch(studentRecordProvider(studentId));
     final now = ref.watch(clockProvider)();
+    final admin =
+        ref.watch(sessionProvider.select((s) => s.value?.role)) ==
+        UserRole.administrator;
     return Scaffold(
       appBar: TopBar(
         title: 'Студент',
@@ -46,17 +54,27 @@ class StudentCardScreen extends ConsumerWidget {
                   title: 'Студента не знайдено',
                 ),
               )
-            : _Body(student: s, now: now),
+            : _Body(
+                student: s,
+                now: now,
+                // Акаунт студента створює адміністратор (POST /admin/users).
+                canCreateAccount: admin && !s.hasAccount,
+              ),
       ),
     );
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.student, required this.now});
+  const _Body({
+    required this.student,
+    required this.now,
+    this.canCreateAccount = false,
+  });
 
   final StudentRecord student;
   final DateTime now;
+  final bool canCreateAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -147,9 +165,18 @@ class _Body extends StatelessWidget {
         card(state),
         const SizedBox(height: AppSpace.s4),
         Text(
-          'Дані з ЄДЕБО. Змінити їх або створити акаунт можна у вебкабінеті.',
+          'Дані з ЄДЕБО. Змінити їх можна у вебкабінеті.',
           style: AppText.caption.copyWith(color: c.mutedForeground),
         ),
+        if (canCreateAccount) ...[
+          const SizedBox(height: AppSpace.s4),
+          AppButton(
+            label: 'Створити акаунт',
+            variant: AppButtonVariant.outline,
+            leading: const Icon(LucideIcons.userPlus, size: 20),
+            onPressed: () => context.push(Routes.newUserForStudent(s.id)),
+          ),
+        ],
       ],
     );
   }

@@ -52,10 +52,11 @@ void main() {
   testWidgets('вкладки викладача за макетом і перемикання', (tester) async {
     await pumpShell(tester);
 
-    for (final label in ['Головна', 'Розклад', 'Журнал', 'Групи', 'Профіль']) {
+    for (final label in ['Головна', 'Розклад', 'Журнал', 'Профіль', 'Ще']) {
       expect(tab(label), findsOneWidget, reason: label);
     }
     expect(tab('Оцінки'), findsNothing);
+    expect(tab('Групи'), findsNothing);
 
     // Головна: привітання в кличному відмінку, група в картці пари.
     expect(find.text('Вітаємо, Андрію!'), findsOneWidget);
@@ -69,9 +70,18 @@ void main() {
     expect(find.text('Мельник А. С.'), findsOneWidget);
     expect(find.text('Група КН-22'), findsOneWidget);
 
-    await tester.tap(tab('Групи'));
+    // «Моя група» (куратор) — у «Ще», розділ «Для викладачів».
+    await tester.tap(tab('Ще'));
+    await tester.pumpAndSettle();
+    expect(find.text('Для викладачів'), findsOneWidget);
+    expect(find.text('Мій кабінет'), findsOneWidget);
+    expect(find.text('Журнал заняття'), findsNothing); // уже вкладка
+    await tester.tap(find.text('Моя група'));
     await tester.pumpAndSettle();
     expect(find.text('Група КН-21'), findsOneWidget);
+    // Гілка «Моєї групи» підсвічує вкладку «Ще».
+    final bar = tester.widget<AppTabBar>(find.byType(AppTabBar));
+    expect(bar.items[bar.currentIndex].label, 'Ще');
     expect(find.text('Куратор · 2 курс · 24 студенти'), findsOneWidget);
     expect(find.text('Бондаренко Марія'), findsOneWidget);
     expect(find.text('98%'), findsOneWidget);

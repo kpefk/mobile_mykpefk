@@ -105,6 +105,8 @@ class AdminUser {
     this.twoFactorMethod,
     this.studentName,
     this.groupName,
+    this.hasStudent = false,
+    this.teacherId,
     this.teacherName,
     this.positionName,
     this.specialties = const [],
@@ -137,6 +139,8 @@ class AdminUser {
       twoFactorMethod: method == null || method == 'NONE' ? null : method,
       studentName: student is Map ? student['personFIO'] as String? : null,
       groupName: student is Map ? student['groupName'] as String? : null,
+      hasStudent: student is Map,
+      teacherId: teacher is Map ? teacher['id'] as String? : null,
       teacherName: teacherName,
       positionName: position,
       specialties: [
@@ -159,6 +163,12 @@ class AdminUser {
   final String? twoFactorMethod;
   final String? studentName;
   final String? groupName;
+
+  /// Прив'язано запис студента (`student` у відповіді).
+  final bool hasStudent;
+
+  /// Прив'язана картка викладача (`teacher.id`).
+  final String? teacherId;
   final String? teacherName;
   final String? positionName;
   final List<String> specialties;

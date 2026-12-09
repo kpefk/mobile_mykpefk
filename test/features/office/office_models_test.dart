@@ -101,7 +101,6 @@ void main() {
     expect(c.kind, ClassroomKind.computer);
     expect(c.hasPassport, isTrue);
     expect(c.title, 'Ауд. 305');
-    expect(Classroom.photoUrl('https://api', 'f 1'), 'https://api/classrooms/photos/f%201');
     final empty = Classroom.fromJson(classroomsJson().last);
     expect(empty.headName, isNull);
     expect(empty.kind, isNull);

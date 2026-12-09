@@ -14,7 +14,6 @@ import '../../../core/widgets/main_app_bar.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/user_row.dart';
 import '../../profile/presentation/profile_screen.dart' show roleBadgeOf;
-import '../../settings/presentation/coming_soon_screen.dart';
 import '../application/admin_providers.dart';
 import '../domain/admin_models.dart';
 
@@ -62,7 +61,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
         action: AppBarAction(
           icon: LucideIcons.userPlus,
           tooltip: 'Створити користувача',
-          onPressed: () => showWebOnly(context, 'Створення користувача'),
+          onPressed: () => context.push(Routes.newUser),
         ),
       ),
       body: RefreshIndicator(

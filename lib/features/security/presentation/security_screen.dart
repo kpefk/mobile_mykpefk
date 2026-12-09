@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -21,7 +20,7 @@ import '../domain/two_factor.dart';
 import 'disable_totp_dialog.dart';
 
 /// «Безпека» (`/settings/security`, також push-сповіщення безпеки):
-/// стан 2FA з увімкненням/вимкненням, зміна пароля й email, Google-акаунт.
+/// стан 2FA з увімкненням/вимкненням, зміна пароля й email.
 /// Окремого макета немає — зібрано з компонентів профілю.
 class SecurityScreen extends ConsumerStatefulWidget {
   const SecurityScreen({super.key});
@@ -95,7 +94,6 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final status = ref.watch(twoFactorStatusProvider);
 
     return Scaffold(
@@ -154,19 +152,6 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                     label: 'Змінити email',
                     onTap: () => context.push(Routes.changeEmail),
                   ),
-                  NavListItem(
-                    iconWidget: SvgPicture.asset(
-                      'assets/brand/google-g.svg',
-                      width: 16,
-                      height: 16,
-                      colorFilter: ColorFilter.mode(
-                        c.foreground,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                    label: 'Google-акаунт',
-                    onTap: () => showGoogleAccountInfo(context),
-                  ),
                 ],
               ),
             ),
@@ -175,28 +160,6 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       ),
     );
   }
-}
-
-/// Пояснення про Google-акаунт: окремого прив'язування бекенд не має
-/// (`/auth/oauth/connect/google` — лише вхід через редірект у вебі).
-void showGoogleAccountInfo(BuildContext context) {
-  showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Google-акаунт'),
-      content: const Text(
-        'Окремо прив\'язувати Google-акаунт не потрібно: кнопка «Увійти '
-        'через Google» на екрані входу працює, якщо адреса Google збігається '
-        'з email вашого облікового запису.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Зрозуміло'),
-        ),
-      ],
-    ),
-  );
 }
 
 class _TwoFactorCard extends StatelessWidget {

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -28,6 +30,25 @@ class ClassroomsRepository {
   Future<Classroom> byId(String id) => guardApi(() async {
     final res = await _dio.get<Map<String, dynamic>>('/classrooms/$id');
     return Classroom.fromJson(res.data!);
+  });
+
+  /// `GET /classrooms/photos/:googleFileId` — фото кабінету (проксі Google
+  /// Drive). Маршрут `@Public()` (cookie не потрібна), але байти беремо
+  /// через той самий `dio`, щоб кешувати їх у провайдері за `fileId` і
+  /// підміняти в тестах.
+  Future<Uint8List> photo(String googleFileId) => guardApi(() async {
+    final res = await _dio.get<List<int>>(
+      '/classrooms/photos/${Uri.encodeComponent(googleFileId)}',
+      options: Options(
+        responseType: ResponseType.bytes,
+        headers: {Headers.acceptHeader: 'image/*'},
+      ),
+    );
+    final data = res.data;
+    if (data == null || data.isEmpty) {
+      throw const ApiException('Фото недоступне.');
+    }
+    return data is Uint8List ? data : Uint8List.fromList(data);
   });
 
   /// `GET /classrooms/my` — кабінет, яким завідує користувач-викладач;

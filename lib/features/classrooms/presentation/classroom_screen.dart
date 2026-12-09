@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/routes.dart';
-import '../../../core/config/env.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_alert.dart';
 import '../../../core/widgets/app_card.dart';
@@ -13,11 +12,13 @@ import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../application/classrooms_providers.dart';
 import '../domain/classroom.dart';
+import 'classroom_photo.dart';
 
 /// Картка кабінету (`/classrooms/:id`) або «Мій кабінет» викладача-
-/// завідувача (`/classrooms/my`, [mine]). Фото — через публічний проксі
-/// бекенду; паспорт (PDF) і редагування — у вебкабінеті (відкриття
-/// зовнішніх посилань потребувало б пакета `url_launcher`).
+/// завідувача (`/classrooms/my`, [mine]). Фото — галерея з повноекранним
+/// переглядом (байти з публічного проксі бекенду, кеш за `fileId`);
+/// паспорт (PDF) і редагування — у вебкабінеті (відкриття зовнішніх
+/// посилань потребувало б пакета `url_launcher`).
 class ClassroomScreen extends ConsumerWidget {
   const ClassroomScreen({super.key, this.classroomId}) : mine = false;
 
@@ -98,7 +99,7 @@ class ClassroomScreen extends ConsumerWidget {
     ];
     return [
       if (r.photoIds.isNotEmpty) ...[
-        _Photos(ids: r.photoIds),
+        ClassroomGallery(ids: r.photoIds, title: r.title),
         const SizedBox(height: AppSpace.s4),
       ],
       Text(r.name, style: AppText.h2.copyWith(color: c.foreground)),
@@ -129,72 +130,5 @@ class ClassroomScreen extends ConsumerWidget {
         ),
       ],
     ];
-  }
-}
-
-/// Фото кабінету: горизонтальна стрічка з індикатором сторінок.
-class _Photos extends StatefulWidget {
-  const _Photos({required this.ids});
-
-  final List<String> ids;
-
-  @override
-  State<_Photos> createState() => _PhotosState();
-}
-
-class _PhotosState extends State<_Photos> {
-  int _page = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Column(
-      spacing: AppSpace.s2,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          child: AspectRatio(
-            aspectRatio: 4 / 3,
-            child: ColoredBox(
-              color: c.surfaceSubtle,
-              child: PageView.builder(
-                itemCount: widget.ids.length,
-                onPageChanged: (i) => setState(() => _page = i),
-                itemBuilder: (context, i) => Image.network(
-                  Classroom.photoUrl(Env.apiUrl, widget.ids[i]),
-                  fit: BoxFit.cover,
-                  semanticLabel: 'Фото кабінету ${i + 1}',
-                  loadingBuilder: (context, child, progress) =>
-                      progress == null ? child : const LoadingView(),
-                  errorBuilder: (context, _, _) => Center(
-                    child: Icon(
-                      LucideIcons.imageOff,
-                      size: 32,
-                      color: c.mutedForeground,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (widget.ids.length > 1)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 6,
-            children: [
-              for (var i = 0; i < widget.ids.length; i++)
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: i == _page ? c.primary : c.border,
-                  ),
-                ),
-            ],
-          ),
-      ],
-    );
   }
 }

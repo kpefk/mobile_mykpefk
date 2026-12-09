@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/navigation.dart';
+import '../../../app/navigation_widgets.dart';
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/academic_calendar.dart';
@@ -30,7 +32,6 @@ import '../../schedule/application/schedule_providers.dart';
 import '../../schedule/data/schedule_repository.dart';
 import '../../schedule/presentation/schedule_lesson_card.dart';
 import '../../schedule/presentation/schedule_screen.dart' show canOpenJournal;
-import '../../settings/presentation/coming_soon_screen.dart';
 import '../../notifications/application/notifications_providers.dart';
 import '../../surveys/application/surveys_providers.dart';
 import '../../admin/presentation/admin_home_screen.dart';
@@ -55,8 +56,7 @@ class HomeScreen extends ConsumerWidget {
     if (user?.role == UserRole.teacher) return const TeacherHomeScreen();
     if (user?.role == UserRole.administrator) return const AdminHomeScreen();
     if (user != null &&
-        (user.role.isManagement ||
-            user.role == UserRole.scheduleDispatcher)) {
+        (user.role.isManagement || user.role == UserRole.scheduleDispatcher)) {
       return const OfficeHomeScreen();
     }
 
@@ -384,66 +384,28 @@ class _QuickLinks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final links = <Widget>[
-      QuickLink(
-        icon: LucideIcons.calendar,
-        label: 'Розклад занять',
-        onTap: () => context.go(Routes.schedule),
-      ),
-      if (isStudent) ...[
-        QuickLink(
-          icon: LucideIcons.graduationCap,
-          label: 'Успішність',
-          onTap: () => context.go(Routes.grades),
-        ),
-        QuickLink(
-          icon: LucideIcons.userCheck,
-          label: 'Відвідуваність',
-          onTap: () => context.push(Routes.attendance),
-        ),
-        QuickLink(
-          icon: LucideIcons.bookMarked,
-          label: 'Вибіркові дисципліни',
-          onTap: () => context.push(Routes.electives),
-        ),
-        QuickLink(
-          icon: LucideIcons.messageSquareText,
-          label: 'Опитування',
-          onTap: () => context.push(Routes.surveys),
-        ),
-        QuickLink(
-          icon: LucideIcons.clipboardList,
-          label: 'Завдання',
-          // Google Classroom: бекенд відкриває `/google-classroom/*` лише
-          // викладачам і адміністрації (ATTENDANCE_ROLES).
-          onTap: () => showUnavailable(
-            context,
-            'Завдання поки що переглядайте в Google Classroom — у застосунку '
-            'їх буде додано пізніше.',
-          ),
-        ),
-      ] else
-        QuickLink(
-          icon: LucideIcons.user,
-          label: 'Профіль',
-          onTap: () => context.go(Routes.profile),
-        ),
-    ];
-
-    return Column(
-      spacing: AppSpace.s3,
-      children: [
-        for (var i = 0; i < links.length; i += 2)
-          Row(
-            spacing: AppSpace.s3,
-            children: [
-              Expanded(child: links[i]),
-              Expanded(
-                child: i + 1 < links.length
-                    ? links[i + 1]
-                    : const SizedBox.shrink(),
-              ),
-            ],
+    // Розділи — за правилами сайдбару вебу (`navigation.dart`); «Завдання» —
+    // пояснення: студентського маршруту `/google-classroom/*` бекенд не має.
+    return NavQuickLinks(
+      candidates: const [
+        NavItem.schedule,
+        NavItem.grades,
+        NavItem.electives,
+        NavItem.surveys,
+        NavItem.assignments,
+      ],
+      extra: [
+        if (isStudent)
+          QuickLink(
+            icon: LucideIcons.userCheck,
+            label: 'Відвідуваність',
+            onTap: () => context.push(Routes.attendance),
+          )
+        else
+          QuickLink(
+            icon: LucideIcons.user,
+            label: 'Профіль',
+            onTap: () => context.go(Routes.profile),
           ),
       ],
     );

@@ -13,7 +13,6 @@ class NavListItem extends StatelessWidget {
     super.key,
     required this.label,
     this.icon,
-    this.iconWidget,
     this.value,
     this.chevron = true,
     this.tone = NavListItemTone.normal,
@@ -22,9 +21,6 @@ class NavListItem extends StatelessWidget {
 
   final String label;
   final IconData? icon;
-
-  /// Іконка, якої немає в Lucide (напр. логотип Google).
-  final Widget? iconWidget;
   final String? value;
   final bool chevron;
   final NavListItemTone tone;
@@ -59,7 +55,7 @@ class NavListItem extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                   alignment: Alignment.center,
-                  child: iconWidget ?? Icon(icon, size: 18, color: fg),
+                  child: Icon(icon, size: 18, color: fg),
                 ),
                 Expanded(
                   child: Text(

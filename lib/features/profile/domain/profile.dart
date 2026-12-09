@@ -55,6 +55,7 @@ class Profile {
     this.teacherName,
     this.teacherPosition,
     this.teacherShortName,
+    this.hasTeacherProfile = false,
   });
 
   factory Profile.fromJson(Map<String, dynamic> json) {
@@ -94,6 +95,7 @@ class Profile {
       teacherName: teacherName,
       teacherPosition: teacherPosition,
       teacherShortName: teacherShortName,
+      hasTeacherProfile: teacher is Map,
     );
   }
 
@@ -110,6 +112,9 @@ class Profile {
 
   /// `Мельник А. С.` (як `shortName` у розкладі).
   final String? teacherShortName;
+
+  /// До акаунта прив'язано картку викладача (`teacher` у відповіді).
+  final bool hasTeacherProfile;
 
   bool get twoFactorOn => isTwoFactorEnabled || twoFactorMethod != null;
 

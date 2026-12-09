@@ -50,9 +50,10 @@ void main() {
 
   testWidgets('вкладки адміністратора за макетом і перемикання', (tester) async {
     await pumpShell(tester);
-    for (final label in ['Головна', 'Користувачі', 'Студенти', 'Розклад', 'Профіль']) {
+    for (final label in ['Головна', 'Користувачі', 'Студенти', 'Профіль', 'Ще']) {
       expect(tab(label), findsOneWidget, reason: label);
     }
+    expect(tab('Розклад'), findsNothing);
     expect(find.text('Адміністратор системи'), findsOneWidget);
     expect(find.text('Акаунтів у системі'), findsOneWidget);
     expect(find.text('Групи без куратора'), findsOneWidget);
@@ -74,7 +75,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Коваль Олена Вікторівна'), findsOneWidget);
 
-    await tester.tap(tab('Розклад'));
+    // Розклад — у «Ще» (розділ «Загальне»); вкладка «Ще» лишається активною.
+    await tester.tap(tab('Ще'));
+    await tester.pumpAndSettle();
+    expect(find.text('Загальне'), findsOneWidget);
+    expect(find.text('Управління'), findsOneWidget);
+    expect(find.text('Для викладачів'), findsOneWidget); // «Журнал групи»
+    expect(find.text('Журнал заняття'), findsNothing); // без картки викладача
+    await tester.tap(find.text('Розклад занять'));
     await tester.pumpAndSettle();
     expect(find.text('Оберіть групу'), findsWidgets);
   });

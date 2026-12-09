@@ -57,6 +57,17 @@ class SessionController extends AsyncNotifier<AppUser?> {
     state = const AsyncData(null);
   }
 
+  /// Перечитати профіль без стану завантаження (напр. після того, як
+  /// адміністратор змінив власний акаунт). Помилки ігноруються.
+  Future<void> reload() async {
+    try {
+      final user = await _repo.fetchProfile();
+      if (user != null) state = AsyncData(user);
+    } on Object {
+      // Лишаємо попередній стан: наступний вхід підхопить зміни.
+    }
+  }
+
   /// Повторна перевірка сесії (напр. після помилки мережі під час запуску).
   Future<void> refresh() async {
     state = const AsyncLoading();

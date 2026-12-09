@@ -36,8 +36,10 @@ class _DisciplinesScreenState extends ConsumerState<DisciplinesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final role = ref.watch(sessionProvider.select((s) => s.value?.role));
-    final teacher = role == UserRole.teacher;
+    final user = ref.watch(sessionProvider.select((s) => s.value));
+    // «Лише мої» — і для керівника з карткою викладача.
+    final teacher =
+        user?.role == UserRole.teacher || (user?.hasTeacherProfile ?? false);
     final (year, _) = ref.watch(academicNowProvider);
     final options = ref.watch(journalOptionsProvider);
     final all = options.value ?? const <JournalOption>[];
@@ -57,8 +59,10 @@ class _DisciplinesScreenState extends ConsumerState<DisciplinesScreen> {
 
     return Scaffold(
       appBar: TopBar(
-        title: teacher ? 'Успішність' : 'Відвідуваність',
-        subtitle: '${AcademicCalendar.displayYear(year)} н. р. · за дисциплінами',
+        // Як пункт сайдбару вебу «Журнал групи» (`/journal`).
+        title: 'Журнал групи',
+        subtitle:
+            '${AcademicCalendar.displayYear(year)} н. р. · за дисциплінами',
         onBack: () => backOrHome(context),
       ),
       body: RefreshIndicator(

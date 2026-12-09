@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/navigation.dart';
+import '../../../app/navigation_widgets.dart';
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/clock.dart';
@@ -10,7 +12,6 @@ import '../../../core/utils/date_format.dart';
 import '../../../core/utils/plural.dart';
 import '../../../core/utils/vocative.dart';
 import '../../../core/widgets/main_app_bar.dart';
-import '../../../core/widgets/quick_link.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/stat_card.dart';
 import '../../auth/application/session_controller.dart';
@@ -21,7 +22,6 @@ import '../../journal/domain/lesson_session.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../schedule/application/schedule_providers.dart';
 import '../../schedule/domain/schedule.dart';
-import '../../settings/presentation/coming_soon_screen.dart';
 import '../../notifications/application/notifications_providers.dart';
 import 'home_change_banner.dart';
 import 'home_screen.dart';
@@ -183,57 +183,18 @@ String lessonKindsHint(List<ScheduleLesson> lessons) {
   return counts.entries.map((e) => '${e.key}: ${e.value}').join(' · ');
 }
 
+/// Швидкі переходи викладача — за правилами сайдбару вебу: «Моя група» лише
+/// куратору, «Мій кабінет» лише завідувачу кабінету.
 class _TeacherQuickLinks extends StatelessWidget {
   @override
-  Widget build(BuildContext context) {
-    final links = [
-      QuickLink(
-        icon: LucideIcons.userCheck,
-        label: 'Відвідуваність',
-        onTap: () => context.go(Routes.journal),
-      ),
-      QuickLink(
-        icon: LucideIcons.graduationCap,
-        label: 'Успішність',
-        onTap: () => context.push(Routes.disciplines),
-      ),
-      QuickLink(
-        icon: LucideIcons.users,
-        label: 'Моя група',
-        onTap: () => context.go(Routes.group),
-      ),
-      QuickLink(
-        icon: LucideIcons.doorOpen,
-        label: 'Мій кабінет',
-        onTap: () => context.push(Routes.myClassroom),
-      ),
-      QuickLink(
-        icon: LucideIcons.chartColumn,
-        label: 'Навантаження',
-        onTap: () => context.push(Routes.teacherLoad),
-      ),
-      QuickLink(
-        icon: LucideIcons.messageSquareText,
-        label: 'Опитування',
-        // Бекенд відкриває `/surveys/my` лише студентам.
-        onTap: () => showUnavailable(
-          context,
-          'Опитування в застосунку поки доступні лише студентам.',
-        ),
-      ),
-    ];
-    return Column(
-      spacing: AppSpace.s3,
-      children: [
-        for (var i = 0; i < links.length; i += 2)
-          Row(
-            spacing: AppSpace.s3,
-            children: [
-              Expanded(child: links[i]),
-              Expanded(child: links[i + 1]),
-            ],
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => const NavQuickLinks(
+    candidates: [
+      NavItem.journal,
+      NavItem.groupJournal,
+      NavItem.myGroup,
+      NavItem.myClassroom,
+      NavItem.teacherLoad,
+      NavItem.assignments,
+    ],
+  );
 }
