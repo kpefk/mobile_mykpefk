@@ -51,9 +51,17 @@ class ApiException implements Exception {
       if (error is String && RegExp(r'^[a-z0-9_]+$').hasMatch(error)) {
         code = error;
       }
-    } else if (data is String && data.isNotEmpty) {
+    } else if (data is String && _looksLikeHtml(data)) {
+      // Не бекенд, а сторінка-заглушка хостингу чи проксі (напр. «404 Not
+      // Found» під час перезапуску сервера) — сирий HTML людині не показуємо.
+      return ApiException(
+        'Сервер тимчасово недоступний. Спробуйте ще раз за хвилину.',
+        statusCode: status,
+        code: 'server_unavailable',
+      );
+    } else if (data is String && _isShortText(data)) {
       // Деякі відмови приходять голим JSON-рядком, напр. reCAPTCHA (400).
-      message = data;
+      message = data.trim();
     }
 
     // Відмова reCAPTCHA (англійською, з @nestlab/google-recaptcha): у
@@ -83,6 +91,20 @@ class ApiException implements Exception {
   final Map<String, Object?> details;
 
   bool get isUnauthorized => statusCode == 401;
+
+  static bool _looksLikeHtml(String body) {
+    final head = body.trimLeft().toLowerCase();
+    return head.startsWith('<!doctype') ||
+        head.startsWith('<html') ||
+        head.startsWith('<?xml') ||
+        head.startsWith('<');
+  }
+
+  /// Короткий однорядковий текст, придатний для показу як є.
+  static bool _isShortText(String body) {
+    final t = body.trim();
+    return t.isNotEmpty && t.length <= 300 && !t.contains('\n');
+  }
 
   static bool _isRecaptchaError(String message) {
     final m = message.toLowerCase();

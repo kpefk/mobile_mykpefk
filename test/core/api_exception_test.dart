@@ -52,4 +52,25 @@ void main() {
     final e = ApiException.fromDio(_error(400, 'Щось пішло не так'));
     expect(e.message, 'Щось пішло не так');
   });
+
+  test(
+    'HTML-заглушка хостингу (404 під час перезапуску) — без сирого HTML',
+    () {
+      const html =
+          '<!doctype html>\n<html>\n<head>\n<title>404 Not Found</title>\n'
+          '<style>body { margin: 0; }</style></head><body>404</body></html>';
+      final e = ApiException.fromDio(_error(404, html));
+      expect(e.code, 'server_unavailable');
+      expect(
+        e.message,
+        'Сервер тимчасово недоступний. Спробуйте ще раз за хвилину.',
+      );
+      expect(e.message, isNot(contains('<')));
+    },
+  );
+
+  test('довгий багаторядковий текст — запасне повідомлення за статусом', () {
+    final e = ApiException.fromDio(_error(502, 'line 1\nline 2\nline 3'));
+    expect(e.message, 'Помилка сервера. Спробуйте пізніше.');
+  });
 }
