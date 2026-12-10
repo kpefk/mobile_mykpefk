@@ -87,7 +87,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _formError = null;
     });
     try {
-      await ref.read(sessionProvider.notifier).loginWithGoogle();
+      final result = await ref.read(sessionProvider.notifier).loginWithGoogle();
+      // Акаунт з 2FA: незавершений вхід уже збережено — далі код.
+      if (result is TwoFactorRequired && mounted) {
+        context.push(Routes.twoFactor);
+      }
     } on GoogleSignInCancelled {
       // Користувач передумав — нічого не показуємо.
     } on ApiException catch (e) {

@@ -70,7 +70,7 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen> {
     try {
       final result = await ref
           .read(sessionProvider.notifier)
-          .login(email: pending.email, password: pending.password, code: code);
+          .confirmTwoFactor(pending, code);
       if (result is LoginSuccess) {
         ref.read(pendingLoginProvider.notifier).clear();
       }
@@ -91,9 +91,7 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen> {
       _error = null;
     });
     try {
-      await ref
-          .read(authRepositoryProvider)
-          .login(email: pending.email, password: pending.password);
+      await ref.read(sessionProvider.notifier).resendTwoFactor(pending);
       if (mounted) {
         setState(() => _info = 'Новий код надіслано на ${pending.email}.');
         _code.clear();

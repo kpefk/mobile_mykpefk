@@ -14,6 +14,15 @@ class GoogleSignInCancelled implements Exception {
   const GoogleSignInCancelled();
 }
 
+/// Результат вибору Google-акаунта: ID-токен для бекенду і пошта (для
+/// підказки «код надіслано на …» на кроці 2FA).
+class GoogleCredential {
+  const GoogleCredential({required this.idToken, required this.email});
+
+  final String idToken;
+  final String email;
+}
+
 /// Нативний Google Sign-In: повертає ID-токен для бекенду.
 class GoogleAuthService {
   Future<void>? _init;
@@ -28,11 +37,11 @@ class GoogleAuthService {
             : Env.googleServerClientId,
       );
 
-  /// Відкриває вибір Google-акаунта й повертає його ID-токен.
+  /// Відкриває вибір Google-акаунта й повертає його ID-токен і пошту.
   ///
   /// Кидає [GoogleSignInCancelled], якщо користувач скасував вибір, і
   /// [StateError] з поясненням, якщо Google Sign-In не налаштований.
-  Future<String> obtainIdToken() async {
+  Future<GoogleCredential> obtainIdToken() async {
     try {
       await _ensureInitialized();
       if (!GoogleSignIn.instance.supportsAuthenticate()) {
@@ -49,7 +58,7 @@ class GoogleAuthService {
           'Google не повернув ID-токен. Перевірте GOOGLE_SERVER_CLIENT_ID.',
         );
       }
-      return idToken;
+      return GoogleCredential(idToken: idToken, email: account.email);
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled ||
           e.code == GoogleSignInExceptionCode.interrupted) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -89,30 +90,72 @@ List<ShellTab> tabsFor(UserRole? role) => [
 /// (`StatefulShellRoute.indexedStack`); набір вкладок — за роллю. Розділ-
 /// гілка, відкритий із «Ще» (напр. журнал директора-викладача), підсвічує
 /// вкладку «Ще».
-class MainShell extends ConsumerWidget {
+class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
+  /// Скільки чекати другого натискання «назад» на головній.
+  static const exitWindow = Duration(seconds: 2);
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends ConsumerState<MainShell> {
+  DateTime? _lastBackOnHome;
+
+  /// Системна кнопка «назад» на корені вкладки (вкладені екрани go_router
+  /// закриває сам): з іншої вкладки — на головну; на головній — вихід лише
+  /// після другого натискання, щоб не закрити застосунок випадково.
+  void _onBackAtTabRoot() {
+    final shell = widget.navigationShell;
+    if (shell.currentIndex != ShellBranch.home) {
+      _lastBackOnHome = null;
+      shell.goBranch(ShellBranch.home);
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastBackOnHome;
+    if (last != null && now.difference(last) < MainShell.exitWindow) {
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBackOnHome = now;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Натисніть «назад» ще раз, щоб вийти'),
+          duration: MainShell.exitWindow,
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shell = widget.navigationShell;
     final role = ref.watch(sessionProvider.select((s) => s.value?.role));
     final tabs = tabsFor(role);
-    var current = tabs.indexWhere(
-      (t) => t.branch == navigationShell.currentIndex,
-    );
+    var current = tabs.indexWhere((t) => t.branch == shell.currentIndex);
     if (current < 0) {
       current = tabs.indexWhere((t) => t.branch == ShellBranch.more);
     }
-    return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: AppTabBar(
-        items: [for (final t in tabs) t.item],
-        currentIndex: current,
-        onTap: (i) => navigationShell.goBranch(
-          tabs[i].branch,
-          // Повторне натискання активної вкладки — на її початковий екран.
-          initialLocation: tabs[i].branch == navigationShell.currentIndex,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBackAtTabRoot();
+      },
+      child: Scaffold(
+        body: shell,
+        bottomNavigationBar: AppTabBar(
+          items: [for (final t in tabs) t.item],
+          currentIndex: current,
+          onTap: (i) => shell.goBranch(
+            tabs[i].branch,
+            // Повторне натискання активної вкладки — на її початковий екран.
+            initialLocation: tabs[i].branch == shell.currentIndex,
+          ),
         ),
       ),
     );

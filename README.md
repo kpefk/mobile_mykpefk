@@ -324,7 +324,7 @@ lib/
 - `GET /schedule/me?from=YYYY-MM-DD&to=YYYY-MM-DD` (до 31 дня) → `{ from, to, days: [{ date, dayOfWeek, lessons }] }`. Пара: `entryId`, `slotNumber`, `startsAt`, `endsAt`, `subjectName`, `lessonType`, `groupName`, `subgroupNumber`, `teacher`, `classroom`, `isSubstitute`, `status` (`SCHEDULED` / `CANCELLED` / `MOVED`) і `change: { type, before, after, reason }`. Чисельник/знаменник, підгрупа, практика й заміни вже враховані. Основне джерело для екрана розкладу та кешу без інтернету.
 - Сповіщення: `POST /notifications/devices` `{ token, platform: IOS|ANDROID, appVersion }`, `DELETE /notifications/devices/:token`, `GET /notifications?cursor&limit&category` → `{ items, nextCursor, unreadCount }`, `GET /notifications/unread-count`, `PATCH /notifications/:id/read`, `POST /notifications/read-all`, `GET|PATCH /notifications/preferences`.
 - `GET /app/version` (публічний) → `{ minSupported: { ios, android }, latest: { ios, android } }`.
-- `POST /auth/oauth/google/mobile` `{ idToken }` → `{ user }` + сесійна cookie; відмови — 401 з `error`: `account_not_found`, `account_inactive`, `two_factor_required`, `oauth_failed`.
+- `POST /auth/oauth/google/mobile` `{ idToken, code? }` → `{ user }` + сесійна cookie; відмови — 401 з `error`: `account_not_found`, `account_inactive`, `oauth_failed`. Для акаунта з 2FA Google — лише перший фактор (бекенд `da08091`): без `code` — 401 `two_factor_required` з полем `method` (`EMAIL` — код уже надіслано на пошту, або `TOTP`). Застосунок відкриває той самий екран коду, що й після пароля, і повторює запит із тим самим `idToken` і `code`; «Надіслати код повторно» — повтор без `code`.
 
 ---
 

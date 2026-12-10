@@ -37,11 +37,54 @@ class SessionController extends AsyncNotifier<AppUser?> {
   }
 
   /// Вхід через Google. Кидає [GoogleSignInCancelled], якщо користувач
-  /// закрив вибір акаунта.
-  Future<void> loginWithGoogle() async {
-    final idToken = await ref.read(googleAuthServiceProvider).obtainIdToken();
-    final user = await _repo.loginWithGoogle(idToken);
-    state = AsyncData(user);
+  /// закрив вибір акаунта. Для акаунта з 2FA Google — лише перший фактор:
+  /// повертає [TwoFactorRequired] і запам'ятовує незавершений вхід у
+  /// [pendingLoginProvider] (далі — екран коду, як після пароля).
+  Future<LoginResult> loginWithGoogle() async {
+    final credential = await ref
+        .read(googleAuthServiceProvider)
+        .obtainIdToken();
+    final result = await _repo.loginWithGoogle(credential.idToken);
+    switch (result) {
+      case LoginSuccess(:final user):
+        state = AsyncData(user);
+      case TwoFactorRequired(:final method):
+        ref
+            .read(pendingLoginProvider.notifier)
+            .set(
+              PendingLogin.google(
+                email: credential.email,
+                googleIdToken: credential.idToken,
+                method: method,
+              ),
+            );
+    }
+    return result;
+  }
+
+  /// Другий крок входу: код 2FA для незавершеного входу паролем чи Google.
+  Future<LoginResult> confirmTwoFactor(PendingLogin pending, String code) {
+    final token = pending.googleIdToken;
+    return token != null
+        ? _completeGoogle(token, code)
+        : login(email: pending.email, password: pending.password!, code: code);
+  }
+
+  /// Новий код на пошту: повтор першого кроку без коду (бекенд надсилає
+  /// лист і знову відповідає «потрібен код»).
+  Future<void> resendTwoFactor(PendingLogin pending) async {
+    final token = pending.googleIdToken;
+    if (token != null) {
+      await _repo.loginWithGoogle(token);
+    } else {
+      await _repo.login(email: pending.email, password: pending.password!);
+    }
+  }
+
+  Future<LoginResult> _completeGoogle(String idToken, String code) async {
+    final result = await _repo.loginWithGoogle(idToken, code: code);
+    if (result is LoginSuccess) state = AsyncData(result.user);
+    return result;
   }
 
   Future<void> register(RegistrationData data) async {
@@ -75,18 +118,31 @@ class SessionController extends AsyncNotifier<AppUser?> {
   }
 }
 
-/// Облікові дані між кроком «пароль» і кроком «код 2FA».
-/// Живуть лише в пам'яті й очищаються після входу або виходу з потоку.
+/// Незавершений вхід між першим кроком (пароль або Google) і кодом 2FA.
+/// Живе лише в пам'яті й очищається після входу або виходу з потоку.
 class PendingLogin {
+  /// Перший крок — email і пароль.
   const PendingLogin({
     required this.email,
-    required this.password,
+    required String this.password,
     required this.method,
-  });
+  }) : googleIdToken = null;
 
+  /// Перший крок — Google: на другому кроці бекенд чекає той самий ID-токен
+  /// разом із кодом (`POST /auth/oauth/google/mobile {idToken, code}`).
+  const PendingLogin.google({
+    required this.email,
+    required String this.googleIdToken,
+    required this.method,
+  }) : password = null;
+
+  /// Пошта акаунта (для підказки «код надіслано на …»).
   final String email;
-  final String password;
+  final String? password;
+  final String? googleIdToken;
   final TwoFactorMethod method;
+
+  bool get viaGoogle => googleIdToken != null;
 }
 
 final pendingLoginProvider =

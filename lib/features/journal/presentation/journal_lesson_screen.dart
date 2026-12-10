@@ -175,6 +175,8 @@ class _JournalLessonScreenState extends ConsumerState<JournalLessonScreen> {
       },
       child: Scaffold(
         appBar: TopBar(
+          // Системний «назад» обробляє PopScope вище (діалог незбережених змін).
+          handleSystemBack: false,
           title: 'Журнал',
           subtitle: state == null
               ? null

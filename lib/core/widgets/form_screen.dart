@@ -12,6 +12,7 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
     this.subtitle,
     this.onBack,
     this.action,
+    this.handleSystemBack = true,
   });
 
   final String? title;
@@ -23,11 +24,41 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
   /// Кнопка праворуч (напр. `AppBarAction`).
   final Widget? action;
 
+  /// Системна кнопка «назад» на екрані, під яким нічого немає (відкрито з
+  /// push чи через `go`), виконує те саме, що й кнопка на панелі, — замість
+  /// закриття застосунку. Вимикають екрани з власним `PopScope` (журнал).
+  final bool handleSystemBack;
+
   @override
   Size get preferredSize => const Size.fromHeight(60);
 
+  void _back(BuildContext context) {
+    final back = onBack;
+    if (back != null) {
+      back();
+    } else if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/login');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final bar = _buildBar(context);
+    if (!handleSystemBack) return bar;
+    // Під екраном є інший маршрут — звичайне закриття, перехоплювати нічого.
+    final hasRouteBelow = ModalRoute.of(context)?.canPop ?? true;
+    return PopScope(
+      canPop: hasRouteBelow,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back(context);
+      },
+      child: bar,
+    );
+  }
+
+  Widget _buildBar(BuildContext context) {
     final c = context.colors;
     return SafeArea(
       bottom: false,
@@ -44,11 +75,7 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
                 excludeSemantics: true,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap:
-                      onBack ??
-                      () => context.canPop()
-                          ? context.pop()
-                          : context.go('/login'),
+                  onTap: () => _back(context),
                   child: SizedBox.square(
                     dimension: AppSpace.tapTarget,
                     child: Align(

@@ -2,7 +2,12 @@ import 'package:dio/dio.dart';
 
 /// Помилка запиту до бекенду з повідомленням, придатним для показу людині.
 class ApiException implements Exception {
-  const ApiException(this.message, {this.statusCode, this.code});
+  const ApiException(
+    this.message, {
+    this.statusCode,
+    this.code,
+    this.details = const {},
+  });
 
   /// Перетворює [DioException] на [ApiException].
   ///
@@ -29,7 +34,11 @@ class ApiException implements Exception {
     final data = response.data;
     String? message;
     String? code;
+    var details = const <String, Object?>{};
     if (data is Map) {
+      details = Map<String, Object?>.unmodifiable(
+        data.map((k, v) => MapEntry('$k', v)),
+      );
       final raw = data['message'];
       if (raw is String && raw.isNotEmpty) {
         message = raw;
@@ -62,12 +71,16 @@ class ApiException implements Exception {
       message ?? _fallbackMessage(status),
       statusCode: status,
       code: code,
+      details: details,
     );
   }
 
   final String message;
   final int? statusCode;
   final String? code;
+
+  /// Тіло відповіді-помилки як є (напр. `method` у `two_factor_required`).
+  final Map<String, Object?> details;
 
   bool get isUnauthorized => statusCode == 401;
 

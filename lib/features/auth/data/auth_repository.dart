@@ -120,14 +120,29 @@ class AuthRepository {
   }
 
   /// Вхід через Google: ID-токен із нативного Google Sign-In.
-  Future<AppUser> loginWithGoogle(String idToken) async {
-    final res = await guardApi(
-      () => _dio.post<Map<String, dynamic>>(
-        '/auth/oauth/google/mobile',
-        data: {'idToken': idToken},
-      ),
-    );
-    return AppUser.fromJson(res.data!['user'] as Map<String, dynamic>);
+  ///
+  /// Для акаунта з 2FA бекенд без [code] відповідає 401 `two_factor_required`
+  /// з полем `method` (для EMAIL — уже надіслав код на пошту). Тоді вхід
+  /// завершується повторним запитом із тим самим [idToken] і [code];
+  /// повтор без коду надсилає новий лист.
+  Future<LoginResult> loginWithGoogle(String idToken, {String? code}) async {
+    try {
+      final res = await guardApi(
+        () => _dio.post<Map<String, dynamic>>(
+          '/auth/oauth/google/mobile',
+          data: {'idToken': idToken, 'code': ?code},
+        ),
+      );
+      return LoginSuccess(
+        AppUser.fromJson(res.data!['user'] as Map<String, dynamic>),
+      );
+    } on ApiException catch (e) {
+      if (e.code != 'two_factor_required') rethrow;
+      final method = e.details['method'] == 'TOTP'
+          ? TwoFactorMethod.totp
+          : TwoFactorMethod.email;
+      return TwoFactorRequired(method, e.message);
+    }
   }
 
   /// Реєстрація студента. Після успіху бекенд одразу відкриває сесію.
