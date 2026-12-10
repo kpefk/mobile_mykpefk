@@ -76,6 +76,7 @@
 | Захищене сховище (сесійна cookie) | `flutter_secure_storage` | ✅ |
 | Вхід через Google | `google_sign_in` 7 | ✅ (потрібні client ID, див. «Запуск») |
 | Іконки та графіка | `lucide_icons_flutter`, `flutter_svg` | ✅ |
+| Відкриття посилань (паспорт кабінету PDF) | `url_launcher` | ✅ |
 | Локалізація й дати | `flutter_localizations`, `intl` (`uk_UA`) | ✅ |
 | Іконка | `flutter_launcher_icons` (splash — нативний, див. «Герб, іконка та splash») | ✅ |
 | Кеш для роботи без інтернету (розклад) | `drift` або `hive` | план |
@@ -188,7 +189,7 @@ lib/
 | Студенти `/students`, `/students/:id` | Довідник: пошук ПІБ/група, стан (Навчаються / Без акаунта / Не навчаються / Усі), шторка фільтрів (курс, група обраних курсів, спеціальність, форма навчання, освітній рівень, фінансування — `personEducationPaymentTypeName` з ЄДЕБО, акаунт, дуальна форма / скорочений строк; у полі — «або», між полями — «і»), чипи активних фільтрів зі «Скинути все», сортування (ПІБ А–Я / Я–А, група, курс, дата вступу). Нічого не зберігається. Картка — перегляд; адміністратору для студента без акаунта — «Створити акаунт» | `GET /students?status=all` (картка — з того ж списку, без `GET /students/:id` з ПДн) |
 | Розклад `/schedule` (у «Ще») | Тижневий розклад групи або викладача на поточний семестр (див. «Керівництво й диспетчер») | `/schedule`, `/schedule/by-teacher/:id` |
 | `/groups[?filter=active\|noCurator\|archived]`, `/groups/:id` | Групи з куратором і кількістю студентів («Групи без куратора» з головної), картка: дані, відвідуваність, склад | `GET /groups`, `GET /groups/:id`, `GET /group-leader/:id/attendance` |
-| `/classrooms`, `/classrooms/:id` | Кабінети (пошук, мініатюра першого фото в рядку), картка: галерея фото (гортання, натискання — повноекранний перегляд із масштабуванням), тип, місткість, завідувач | `GET /classrooms`, `GET /classrooms/:id`, фото — `GET /classrooms/photos/:googleFileId` (див. нижче) |
+| `/classrooms`, `/classrooms/:id` | Кабінети (пошук, мініатюра першого фото в рядку), картка: галерея фото (гортання, натискання — повноекранний перегляд із масштабуванням), тип, місткість, завідувач; «Відкрити паспорт (PDF)» — у браузері чи переглядачі PDF (`passportUrl`, інакше публічний проксі) | `GET /classrooms`, `GET /classrooms/:id`, фото — `GET /classrooms/photos/:googleFileId` (див. нижче), паспорт — `GET /classrooms/passport/:googleFileId` (публічний) |
 
 Фото кабінетів: поле `photos` (`[{ url, googleFileId, order }]`, до 4, JSON у `Classroom`) — показуються за `order`. Проксі `GET /classrooms/photos/:googleFileId` — `@Public()` (cookie не потрібна), rate limit 120/хв, `Cache-Control: public, max-age=86400`, перед стрімом перевіряє, що файл належить кабінету. Байти завантажуються через `dio` (`ClassroomsRepository.photo`) і кешуються в `classroomPhotoProvider` за `fileId` (спільно для мініатюр, галереї й повноекранного перегляду; 10 хв після останнього показу; помилка не кешується), показ — `Image.memory` із плейсхолдерами завантаження й помилки.
 
@@ -272,7 +273,7 @@ lib/
 
 \* «Завдання» — пояснення (Google Classroom, студентського маршруту бекенд не має).
 
-`sessionRedirect` → `Routes.allows(path, role, access)` — ті самі правила (роль + особистий доступ; поки особистий доступ невідомий, маршрут не блокується): `/grades`, `/attendance`, `/surveys*`, `/electives` — студент; `/journal*` — викладач або ATTENDANCE_ROLES з карткою; `/group*` — PERSONAL_TEACHER_ROLES з групами; `/classrooms/my` — PERSONAL_TEACHER_ROLES із кабінетом; `/teacher-load` — викладач або заступник/директор/адміністратор із карткою; `/disciplines*` — ATTENDANCE_ROLES; `/users*` — адміністратор; `/students*` — керівництво й адміністратор; `/groups*`, `/classrooms`, `/classrooms/:id` — керівництво, адміністратор, диспетчер; `/schedule`, `/notifications`, `/settings/*`, `/profile`, `/more` — усі. Інакше — `/home`. Права все одно перевіряє бекенд.
+`sessionRedirect` → `Routes.allows(path, role, access)` — ті самі правила (роль + особистий доступ; поки особистий доступ невідомий, маршрут не блокується): `/grades`, `/attendance`, `/surveys*`, `/electives` — студент; `/journal*` — викладач або ATTENDANCE_ROLES з карткою; `/group*` — PERSONAL_TEACHER_ROLES з групами; `/classrooms/my` — PERSONAL_TEACHER_ROLES із кабінетом; `/teacher-load` — викладач або завідувач/диспетчер/заступник/директор/адміністратор із карткою; `/disciplines*` — ATTENDANCE_ROLES; `/users*` — адміністратор; `/students*` — керівництво й адміністратор; `/groups*`, `/classrooms`, `/classrooms/:id` — керівництво, адміністратор, диспетчер; `/schedule`, `/notifications`, `/settings/*`, `/profile`, `/more` — усі. Інакше — `/home`. Права все одно перевіряє бекенд.
 
 Перевірено в бекенді: маршрути журналу (`/attendance/lessons`, `/attendance/sessions*`) — `@Authorization(...ATTENDANCE_ROLES)`; без `teacherId` керівнику повертаються **власні** заняття за прив'язаною карткою (`resolveTeacherId`), без картки — 400; редагувати заступник, директор і адміністратор можуть будь-яке заняття семестру (ELEVATED_ROLES), завідувач — лише власні, у межах 30 днів.
 

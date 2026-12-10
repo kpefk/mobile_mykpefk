@@ -4,7 +4,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/config/env.dart';
+import '../../../core/utils/link_opener.dart';
 import '../../../core/widgets/app_alert.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/form_screen.dart';
 import '../../../core/widgets/profile_field.dart';
@@ -17,8 +20,8 @@ import 'classroom_photo.dart';
 /// Картка кабінету (`/classrooms/:id`) або «Мій кабінет» викладача-
 /// завідувача (`/classrooms/my`, [mine]). Фото — галерея з повноекранним
 /// переглядом (байти з публічного проксі бекенду, кеш за `fileId`);
-/// паспорт (PDF) і редагування — у вебкабінеті (відкриття зовнішніх
-/// посилань потребувало б пакета `url_launcher`).
+/// паспорт (PDF) відкривається за посиланням у браузері чи переглядачі PDF
+/// ([ClassroomPassportButton]); редагування — у вебкабінеті.
 class ClassroomScreen extends ConsumerWidget {
   const ClassroomScreen({super.key, this.classroomId}) : mine = false;
 
@@ -117,11 +120,10 @@ class ClassroomScreen extends ConsumerWidget {
       const SizedBox(height: AppSpace.s6),
       const SectionHeader(title: 'Документи'),
       const SizedBox(height: AppSpace.s3),
-      AppAlert(
-        message: r.hasPassport
-            ? 'Паспорт кабінету (PDF) доступний у вебкабінеті.'
-            : 'Паспорт кабінету ще не завантажено.',
-      ),
+      if (r.hasPassport)
+        ClassroomPassportButton(classroom: r)
+      else
+        const AppAlert(message: 'Паспорт кабінету ще не завантажено.'),
       if (mine) ...[
         const SizedBox(height: AppSpace.s3),
         Text(
@@ -130,5 +132,50 @@ class ClassroomScreen extends ConsumerWidget {
         ),
       ],
     ];
+  }
+}
+
+/// «Відкрити паспорт (PDF)»: посилання з бекенду відкривається поза
+/// застосунком (браузер або переглядач PDF телефона).
+class ClassroomPassportButton extends ConsumerWidget {
+  const ClassroomPassportButton({
+    super.key,
+    required this.classroom,
+    this.apiUrl = Env.apiUrl,
+  });
+
+  final Classroom classroom;
+
+  /// Базова адреса бекенду для проксі паспорта (у тестах — підмінна).
+  final String apiUrl;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return AppButton(
+      label: 'Відкрити паспорт (PDF)',
+      variant: AppButtonVariant.outline,
+      leading: const Icon(LucideIcons.fileText),
+      onPressed: () async {
+        final uri = classroom.passportUri(apiUrl);
+        var opened = false;
+        if (uri != null) {
+          try {
+            opened = await ref.read(linkOpenerProvider)(uri);
+          } on Object {
+            opened = false;
+          }
+        }
+        if (!opened && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Не вдалося відкрити паспорт. Перевірте, чи є на телефоні '
+                'браузер або переглядач PDF.',
+              ),
+            ),
+          );
+        }
+      },
+    );
   }
 }

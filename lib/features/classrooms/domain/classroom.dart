@@ -30,7 +30,8 @@ class Classroom {
     this.headName,
     this.headPosition,
     this.photoIds = const [],
-    this.hasPassport = false,
+    this.passportFileId,
+    this.passportUrl,
   });
 
   factory Classroom.fromJson(Map<String, dynamic> json) {
@@ -59,7 +60,8 @@ class Classroom {
       headName: head,
       headPosition: teacher is Map ? teacher['positionName'] as String? : null,
       photoIds: [for (final p in photos) p.$1],
-      hasPassport: json['passportGoogleFileId'] != null,
+      passportFileId: _nonEmpty(json['passportGoogleFileId']),
+      passportUrl: _nonEmpty(json['passportUrl']),
     );
   }
 
@@ -78,8 +80,32 @@ class Classroom {
   /// Google Drive file id фото (до 4) у порядку показу.
   final List<String> photoIds;
 
-  /// Паспорт кабінету (PDF) — відкривається у вебкабінеті.
-  final bool hasPassport;
+  /// Паспорт кабінету (PDF) на Google Drive (`passportGoogleFileId`).
+  final String? passportFileId;
+
+  /// Посилання на паспорт, яке зберіг бекенд (`passportUrl`; його ж
+  /// відкриває вебкабінет).
+  final String? passportUrl;
+
+  bool get hasPassport => passportFileId != null || passportUrl != null;
+
+  /// Куди вести за паспортом: збережене `passportUrl` (http/https), а якщо
+  /// його немає — публічний проксі бекенду
+  /// `GET /classrooms/passport/:googleFileId` (`@Public()`, без сесії).
+  Uri? passportUri(String apiUrl) {
+    final saved = passportUrl == null ? null : Uri.tryParse(passportUrl!);
+    if (saved != null && (saved.isScheme('https') || saved.isScheme('http'))) {
+      return saved;
+    }
+    final fileId = passportFileId;
+    if (fileId == null) return null;
+    return Uri.parse(
+      '$apiUrl/classrooms/passport/${Uri.encodeComponent(fileId)}',
+    );
+  }
+
+  static String? _nonEmpty(Object? v) =>
+      v is String && v.trim().isNotEmpty ? v.trim() : null;
 
   /// `Ауд. 305` / `Ауд. №6а`.
   String get title => 'Ауд. $number';
