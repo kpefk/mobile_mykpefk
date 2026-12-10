@@ -81,6 +81,65 @@ void main() {
     expect(r.budgetTransfer, 'Переведено');
   });
 
+  test('JSON: джерело фінансування (f9d75fd); порожнє — null', () {
+    final r = StudentRecord.fromJson({
+      'id': 's',
+      'personFIO': 'Тест',
+      'personEducationPaymentTypeName': 'Кошти державного бюджету',
+    });
+    expect(r.fundingSource, 'Кошти державного бюджету');
+    expect(
+      StudentRecord.fromJson({
+        'id': 's',
+        'personEducationPaymentTypeName': '  ',
+      }).fundingSource,
+      isNull,
+    );
+  });
+
+  test('фільтр «Фінансування»: варіанти зі списку, «або» в межах поля', () {
+    const budget = 'Кошти державного бюджету';
+    const contract = 'Кошти фізичних, юридичних осіб';
+    const students = [
+      StudentRecord(id: 'b', fullName: 'Бюджет', fundingSource: budget),
+      StudentRecord(id: 'c', fullName: 'Контракт', fundingSource: contract),
+      StudentRecord(id: 'n', fullName: 'Невідомо'),
+    ];
+
+    final options = StudentFilterOptions.from(students);
+    expect(options.values[StudentFilterField.funding], [budget, contract]);
+
+    final onlyBudget = StudentFilters.empty.toggle(
+      StudentFilterField.funding,
+      budget,
+    );
+    expect(onlyBudget.isSelected(StudentFilterField.funding, budget), isTrue);
+    expect(onlyBudget.activeValues, [
+      (field: StudentFilterField.funding, value: budget),
+    ]);
+    expect(
+      [
+        for (final s in students)
+          if (onlyBudget.matches(s)) s.id,
+      ],
+      ['b'],
+    );
+
+    final both = onlyBudget.toggle(StudentFilterField.funding, contract);
+    expect(
+      [
+        for (final s in students)
+          if (both.matches(s)) s.id,
+      ],
+      ['b', 'c'],
+    );
+
+    final cleared = both
+        .toggle(StudentFilterField.funding, budget)
+        .toggle(StudentFilterField.funding, contract);
+    expect(cleared.isEmpty, isTrue);
+  });
+
   test('сортування за ПІБ — українська абетка (Є, І після Д, Е)', () {
     expect(ids(queryStudents(list)), ['3', '1', '2', '4']);
     expect(ids(queryStudents(list, sort: StudentSort.nameDesc)), [

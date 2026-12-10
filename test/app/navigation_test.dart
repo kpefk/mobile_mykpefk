@@ -120,33 +120,51 @@ void main() {
     ]);
   });
 
-  test('завідувач: «Моя група» за закріпленими групами, без навантаження', () {
-    const headLeader = PersonalAccess(groupLeader: true, classroomHead: false);
-    final v = visible(UserRole.headOfDepartment, headLeader);
-    expect(v, contains(NavItem.myGroup));
-    expect(v, isNot(contains(NavItem.journal))); // без картки викладача
-    expect(
-      visible(UserRole.headOfDepartment, card),
-      isNot(contains(NavItem.teacherLoad)), // `/teacher-load/my` — 403
-    );
-    expect(visible(UserRole.headOfDepartment, card), contains(NavItem.journal));
-    expect(
-      visible(UserRole.headOfDepartment, const PersonalAccess()),
-      isNot(contains(NavItem.myGroup)), // невідомо — у меню не показуємо
-    );
-  });
+  test(
+    'завідувач: «Моя група» за закріпленими групами; навантаження з карткою',
+    () {
+      const headLeader = PersonalAccess(
+        groupLeader: true,
+        classroomHead: false,
+      );
+      final v = visible(UserRole.headOfDepartment, headLeader);
+      expect(v, contains(NavItem.myGroup));
+      expect(v, isNot(contains(NavItem.journal))); // без картки викладача
+      expect(v, isNot(contains(NavItem.teacherLoad))); // без картки — порожньо
+      expect(
+        visible(UserRole.headOfDepartment, card),
+        contains(NavItem.teacherLoad), // бекенд 62ac19d
+      );
+      expect(
+        visible(UserRole.headOfDepartment, card),
+        contains(NavItem.journal),
+      );
+      expect(
+        visible(UserRole.headOfDepartment, const PersonalAccess()),
+        isNot(contains(NavItem.myGroup)), // невідомо — у меню не показуємо
+      );
+    },
+  );
 
-  test('диспетчер: розклад, групи, кабінети; без журналів', () {
-    final v = visible(UserRole.scheduleDispatcher, cardLeaderHead);
-    expect(v, {
-      NavItem.home,
-      NavItem.schedule,
-      NavItem.notifications,
-      NavItem.groups,
-      NavItem.classrooms,
-      NavItem.profile,
-    });
-  });
+  test(
+    'диспетчер: розклад, групи, кабінети; навантаження з карткою; без журналів',
+    () {
+      final v = visible(UserRole.scheduleDispatcher, cardLeaderHead);
+      expect(v, {
+        NavItem.home,
+        NavItem.schedule,
+        NavItem.notifications,
+        NavItem.groups,
+        NavItem.classrooms,
+        NavItem.teacherLoad,
+        NavItem.profile,
+      });
+      expect(
+        visible(UserRole.scheduleDispatcher, none),
+        isNot(contains(NavItem.teacherLoad)),
+      );
+    },
+  );
 
   test('адміністратор: користувачі; з карткою — розділи викладача', () {
     expect(visible(UserRole.administrator, none), contains(NavItem.users));

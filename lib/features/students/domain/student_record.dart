@@ -36,6 +36,7 @@ class StudentRecord {
     this.isDualForm = false,
     this.isShortTerm = false,
     this.budgetTransfer,
+    this.fundingSource,
   });
 
   factory StudentRecord.fromJson(Map<String, dynamic> json) => StudentRecord(
@@ -59,7 +60,11 @@ class StudentRecord {
     isDualForm: json['isDualForm'] == true,
     isShortTerm: json['isShortTerm'] == true,
     budgetTransfer: json['budgetTransferCategoryName'] as String?,
+    fundingSource: _nonEmpty(json['personEducationPaymentTypeName']),
   );
+
+  static String? _nonEmpty(Object? v) =>
+      v is String && v.trim().isNotEmpty ? v.trim() : null;
 
   static DateTime? _date(Object? v) =>
       v is String ? DateTime.tryParse(v)?.toLocal() : null;
@@ -86,9 +91,13 @@ class StudentRecord {
   final bool isDualForm;
   final bool isShortTerm;
 
-  /// Переведення на бюджет (`budgetTransferCategoryName`). Джерела
-  /// фінансування (бюджет/контракт) у `STUDENT_LIST_SELECT` немає.
+  /// Категорія переведення на бюджет (`budgetTransferCategoryName`).
   final String? budgetTransfer;
+
+  /// Джерело фінансування з ЄДЕБО (`personEducationPaymentTypeName`, бекенд
+  /// `f9d75fd`): напр. «Кошти державного бюджету», «Кошти фізичних, юридичних
+  /// осіб». `null`, якщо в ЄДЕБО не вказано.
+  final String? fundingSource;
 
   StudentStatus statusAt(DateTime now) {
     if (expelReason != null) return StudentStatus.expelled;

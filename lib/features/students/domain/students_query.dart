@@ -1,7 +1,8 @@
 /// Фільтри й сортування довідника студентів (на клієнті: `GET /students`
 /// віддає весь список). Критерії — поля `STUDENT_LIST_SELECT` бекенду; набір
 /// як у вебі (`StudentsClient.tsx`: курс, група, форма навчання, стан) плюс
-/// спеціальність, освітній рівень, акаунт і особливості навчання. Нічого не
+/// спеціальність, освітній рівень, джерело фінансування, акаунт і особливості
+/// навчання. Нічого не
 /// зберігається між сесіями.
 library;
 
@@ -45,6 +46,7 @@ enum StudentFilterField {
   speciality('Спеціальність'),
   form('Форма навчання'),
   level('Освітній рівень'),
+  funding('Фінансування'),
   account('Акаунт'),
   feature('Особливості');
 
@@ -64,6 +66,7 @@ class StudentFilters {
     this.specialities = const {},
     this.forms = const {},
     this.levels = const {},
+    this.fundings = const {},
     this.hasAccount,
     this.features = const {},
   });
@@ -75,6 +78,9 @@ class StudentFilters {
   final Set<String> specialities;
   final Set<String> forms;
   final Set<String> levels;
+
+  /// Джерела фінансування (`StudentRecord.fundingSource`).
+  final Set<String> fundings;
 
   /// `true` — з акаунтом, `false` — без, `null` — усі.
   final bool? hasAccount;
@@ -90,6 +96,7 @@ class StudentFilters {
       (field: StudentFilterField.speciality, value: v),
     for (final v in forms) (field: StudentFilterField.form, value: v),
     for (final v in levels) (field: StudentFilterField.level, value: v),
+    for (final v in fundings) (field: StudentFilterField.funding, value: v),
     if (hasAccount != null)
       (
         field: StudentFilterField.account,
@@ -108,6 +115,7 @@ class StudentFilters {
       (specialities.isEmpty || specialities.contains(s.speciality)) &&
       (forms.isEmpty || forms.contains(s.educationForm)) &&
       (levels.isEmpty || levels.contains(s.educationLevel)) &&
+      (fundings.isEmpty || fundings.contains(s.fundingSource)) &&
       (hasAccount == null || s.hasAccount == hasAccount) &&
       features.every((f) => f.matches(s));
 
@@ -124,6 +132,7 @@ class StudentFilters {
         ),
         StudentFilterField.form => _copy(forms: _toggle(forms, value)),
         StudentFilterField.level => _copy(levels: _toggle(levels, value)),
+        StudentFilterField.funding => _copy(fundings: _toggle(fundings, value)),
         StudentFilterField.account => _copy(
           hasAccount: () {
             final v = value == accountYes;
@@ -145,6 +154,7 @@ class StudentFilters {
     StudentFilterField.speciality => specialities.contains(value),
     StudentFilterField.form => forms.contains(value),
     StudentFilterField.level => levels.contains(value),
+    StudentFilterField.funding => fundings.contains(value),
     StudentFilterField.account =>
       hasAccount != null && (hasAccount! ? accountYes : accountNo) == value,
     StudentFilterField.feature => features.any((f) => f.label == value),
@@ -156,6 +166,7 @@ class StudentFilters {
     Set<String>? specialities,
     Set<String>? forms,
     Set<String>? levels,
+    Set<String>? fundings,
     bool? Function()? hasAccount,
     Set<StudentFeature>? features,
   }) => StudentFilters(
@@ -164,6 +175,7 @@ class StudentFilters {
     specialities: specialities ?? this.specialities,
     forms: forms ?? this.forms,
     levels: levels ?? this.levels,
+    fundings: fundings ?? this.fundings,
     hasAccount: hasAccount == null ? this.hasAccount : hasAccount(),
     features: features ?? this.features,
   );
@@ -183,6 +195,7 @@ class StudentFilterOptions {
     final specialities = <String>{};
     final forms = <String>{};
     final levels = <String>{};
+    final fundings = <String>{};
     for (final s in students) {
       if (s.courseName case final c? when c.trim().isNotEmpty) {
         courseOrder[c] = s.courseId ?? courseOrder[c] ?? 99;
@@ -198,6 +211,7 @@ class StudentFilterOptions {
       if (s.educationLevel case final v? when v.trim().isNotEmpty) {
         levels.add(v);
       }
+      if (s.fundingSource case final v?) fundings.add(v);
     }
     List<String> sorted(Set<String> s) => s.toList()..sort(compareUk);
     return StudentFilterOptions({
@@ -210,6 +224,7 @@ class StudentFilterOptions {
       StudentFilterField.speciality: sorted(specialities),
       StudentFilterField.form: sorted(forms),
       StudentFilterField.level: sorted(levels),
+      StudentFilterField.funding: sorted(fundings),
       StudentFilterField.account: const [
         StudentFilters.accountYes,
         StudentFilters.accountNo,

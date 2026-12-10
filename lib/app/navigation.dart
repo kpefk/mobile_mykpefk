@@ -43,11 +43,13 @@ abstract final class RoleSets {
   /// `CLASSROOM_ROLES` і групи (`[...PRIVILEGED_ROLES, 'SCHEDULE_DISPATCHER']`).
   static const office = {UserRole.scheduleDispatcher, ...privileged};
 
-  /// `GET /teacher-load/my` бекенду: `@Authorization(TEACHER, ...MANAGER_ROLES)`,
-  /// де `MANAGER_ROLES` — заступник, директор, адміністратор (без завідувача
-  /// й диспетчера, яким веб показує сторінку керування навантаженням).
+  /// `GET /teacher-load/my` бекенду (з `62ac19d`): викладач, завідувач,
+  /// диспетчер, заступник, директор, адміністратор — доступ визначає картка
+  /// викладача, без неї відповідь порожня (тому в меню — лише з карткою).
   static const myTeacherLoad = {
     UserRole.teacher,
+    UserRole.headOfDepartment,
+    UserRole.scheduleDispatcher,
     UserRole.deputyDirector,
     UserRole.director,
     UserRole.administrator,

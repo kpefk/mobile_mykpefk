@@ -293,7 +293,7 @@ void main() {
       }
     });
 
-    test('навантаження — викладачу й заступнику/директору/адміну з карткою', () {
+    test('навантаження — викладачу та іншим ролям лише з карткою викладача', () {
       const withCard = PersonalAccess(hasTeacherProfile: true);
       String? load(AsyncData<AppUser?> s, PersonalAccess a) =>
           sessionRedirect(s, Uri.parse(Routes.teacherLoad), access: a);
@@ -302,9 +302,11 @@ void main() {
       expect(load(admin, withCard), isNull);
       expect(load(deputy, const PersonalAccess()), Routes.home);
       expect(load(admin, const PersonalAccess()), Routes.home);
-      // `/teacher-load/my` бекенд не відкриває завідувачу й диспетчеру.
-      expect(load(head, withCard), Routes.home);
-      expect(load(dispatcher, withCard), Routes.home);
+      // Бекенд 62ac19d відкрив `/teacher-load/my` завідувачу й диспетчеру.
+      expect(load(head, withCard), isNull);
+      expect(load(dispatcher, withCard), isNull);
+      expect(load(head, const PersonalAccess()), Routes.home);
+      expect(load(dispatcher, const PersonalAccess()), Routes.home);
       expect(load(student, withCard), Routes.home);
     });
 

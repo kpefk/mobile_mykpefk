@@ -100,6 +100,9 @@ class _Body extends StatelessWidget {
           'Форма навчання',
           s.isDualForm ? '${s.educationForm!} (дуальна)' : s.educationForm!,
         ),
+      if (s.fundingSource != null) ('Фінансування', s.fundingSource!),
+      if (s.budgetTransfer != null)
+        ('Переведення на бюджет', s.budgetTransfer!),
       if (s.faculty != null) ('Відділення', s.faculty!),
       if (period != null) ('Строк навчання', period),
     ];
